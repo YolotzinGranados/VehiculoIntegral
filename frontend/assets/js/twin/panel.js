@@ -1,0 +1,188 @@
+// Fase 2.1: visor estático, sin API, WebSocket, comandos ni animación articular.
+const $ = id => document.getElementById(id);
+const stage = $('twin-stage');
+const viewport = $('twin-canvas');
+const status = $('twin-status');
+const file = $('twin-file');
+const hosted = $('twin-hosted');
+const placeholder = $('twin-placeholder');
+const modelName = $('twin-model');
+const controls = ['twin-reset','twin-in','twin-out','twin-full'].map($);
+const MAX_BYTES = 20 * 1024 * 1024;
+let engine, enginePromise, currentModel, frame = 0, generation = 0;
+let visible = false;
+function tell(message) { status.textContent = message; }
+function disposeObject(root) {
+  const geometries = new Set(), materials = new Set(), textures = new Set();
+  root?.traverse(obj => {
+    if (obj.geometry) geometries.add(obj.geometry);
+    for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+      if (!m) continue;
+      materials.add(m);
+      for (const value of Object.values(m)) if (value?.isTexture) textures.add(value);
+    }
+  });
+  textures.forEach(t => t.dispose());
+  materials.forEach(m => m.dispose());
+  geometries.forEach(g => g.dispose());
+}
+function render() {
+  if (!engine || !visible || frame) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    if (!visible || !engine) return;
+    engine.orbit.update();
+    engine.renderer.render(engine.scene, engine.camera);
+  });
+}
+function resize() {
+  if (!engine || !visible) return;
+  const w = viewport.clientWidth, h = viewport.clientHeight;
+  if (w < 1 || h < 1) return;
+  engine.renderer.setSize(w,h,false);
+  engine.camera.aspect = w/h;
+  engine.camera.updateProjectionMatrix();
+  render();
+}
+async function initialize() {
+  if (engine) return engine;
+  if (enginePromise) return enginePromise;
+  enginePromise = (async () => {
+    const [THREE,{GLTFLoader},{OrbitControls}] = await Promise.all([
+      import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/controls/OrbitControls.js')
+    ]);
+    const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.75));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.domElement.setAttribute('aria-hidden','true');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x101827);
+    const camera = new THREE.PerspectiveCamera(42,1,.001,100);
+    camera.position.set(.3,.22,.35);
+    const orbit = new OrbitControls(camera,renderer.domElement);
+    orbit.enableDamping = false;
+    orbit.maxPolarAngle = Math.PI * .49;
+    orbit.addEventListener('change',render);
+    scene.add(new THREE.HemisphereLight(0xffffff,0x65748a,2));
+    const key = new THREE.DirectionalLight(0xffffff,3);
+    key.position.set(.4,.6,.35);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024,1024);
+    key.shadow.camera.left = -.4; key.shadow.camera.right = .4;
+    key.shadow.camera.top = .4; key.shadow.camera.bottom = -.4;
+    key.shadow.camera.near = .01; key.shadow.camera.far = 3;
+    key.shadow.bias = -.0001;
+    scene.add(key);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshStandardMaterial({color:0x243244,roughness:.9}));
+    ground.rotation.x = -Math.PI/2;
+    ground.position.y = -.0005;
+    ground.receiveShadow = true;
+    scene.add(ground);
+    const grid = new THREE.GridHelper(3,60,0x4b6078,0x34465a);
+    grid.position.y = -.0004;
+    scene.add(grid);
+    renderer.domElement.addEventListener('webglcontextlost',event => {
+      event.preventDefault();
+      tell('Contexto gráfico perdido. Recarga la página para recuperar el visor.');
+    });
+    viewport.replaceChildren(renderer.domElement);
+    engine = {THREE,renderer,scene,camera,orbit,loader:new GLTFLoader()};
+    resize();
+    return engine;
+  })().catch(error => {enginePromise = null; throw error;});
+  return enginePromise;
+}
+function frameModel(model) {
+  const {THREE,camera,orbit} = engine;
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const extent = Math.max(size.x,size.y,size.z);
+  if (!Number.isFinite(extent) || extent <= 0 || bounds.isEmpty()) throw Error('Geometría vacía o inválida.');
+  orbit.target.copy(center);
+  const distance = extent * 2.6 / Math.min(1,Math.max(.4,camera.aspect));
+  camera.position.copy(center).add(new THREE.Vector3(1,.65,1).normalize().multiplyScalar(distance));
+  camera.near = Math.max(extent/1000,.00001);
+  camera.far = Math.max(extent*40,4);
+  orbit.minDistance = extent*.5;
+  orbit.maxDistance = extent*12;
+  camera.updateProjectionMatrix();
+  orbit.update();
+  orbit.saveState();
+}
+async function load(bufferPromise,name) {
+  const request = ++generation;
+  tell('Cargando modelo y visor…');
+  let pending;
+  try {
+    const [e,buffer] = await Promise.all([initialize(),bufferPromise]);
+    if (request !== generation) return;
+    if (buffer.byteLength > MAX_BYTES || buffer.byteLength < 20 ||
+        new DataView(buffer).getUint32(0,true) !== 0x46546c67) throw Error('Selecciona un archivo GLB válido de hasta 20 MB.');
+    // Rechazar dependencias externas: solo GLB autocontenido.
+    const header = new DataView(buffer);
+    const jsonLength = header.getUint32(12,true);
+    if (header.getUint32(4,true) !== 2 || header.getUint32(8,true) !== buffer.byteLength ||
+        header.getUint32(16,true) !== 0x4e4f534a || jsonLength > buffer.byteLength-20) throw Error('Cabecera GLB inválida.');
+    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,jsonLength)));
+    if ([...(json.buffers||[]),...(json.images||[])].some(x => x.uri && !x.uri.startsWith('data:'))) throw Error('El GLB debe ser autocontenido.');
+    const gltf = await e.loader.parseAsync(buffer,'');
+    pending = gltf.scene;
+    if (request !== generation) {disposeObject(pending); return;}
+    pending.traverse(o => {if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    frameModel(pending);
+    if (currentModel) {e.scene.remove(currentModel);disposeObject(currentModel);}
+    currentModel = pending; pending = null;
+    e.scene.add(currentModel);
+    placeholder.hidden = true;
+    modelName.textContent = name;
+    controls.forEach(b => b.disabled = false);
+    $('twin-full').disabled = !stage.requestFullscreen;
+    tell('Modelo cargado. Arrastra para orbitar y utiliza los controles de cámara. Pose estática.');
+    resize(); render();
+  } catch(error) {
+    if (pending) disposeObject(pending);
+    if (request === generation) tell('No se pudo cargar: '+(error?.message || 'error desconocido'));
+  }
+}
+async function getHosted() {
+  const response = await fetch(new URL('../../models/excavadora-970-V6-materiales.glb',import.meta.url),{cache:'no-cache'});
+  if (!response.ok) throw Error('Modelo publicado no disponible. Abre el GLB V6 local.');
+  const size = Number(response.headers.get('content-length'));
+  if (size > MAX_BYTES) throw Error('Modelo demasiado grande.');
+  return response.arrayBuffer();
+}
+if (stage && viewport && file) {
+  const observer = new IntersectionObserver(entries => {
+    visible = entries.some(x=>x.isIntersecting);
+    if (visible) resize();
+    else if (frame) {cancelAnimationFrame(frame);frame=0;}
+  });
+  observer.observe(stage);
+  new ResizeObserver(resize).observe(viewport);
+  file.addEventListener('change',()=>{
+    const selected=file.files?.[0];
+    if (!selected) return;
+    if (selected.size>MAX_BYTES) {tell('El archivo supera 20 MB.');return;}
+    void load(selected.arrayBuffer(),selected.name);
+  });
+  hosted.addEventListener('click',()=>void load(getHosted(),'Excavadora 970 V6'));
+  $('twin-reset').addEventListener('click',()=>{if(currentModel){frameModel(currentModel);render();}});
+  function zoom(factor) {
+    if(!engine || !currentModel)return;
+    const {camera,orbit}=engine;
+    const delta=camera.position.clone().sub(orbit.target);
+    const distance=Math.min(orbit.maxDistance,Math.max(orbit.minDistance,delta.length()*factor));
+    camera.position.copy(orbit.target).add(delta.setLength(distance));
+    orbit.update();render();
+  }
+  $('twin-in').addEventListener('click',()=>zoom(.8));
+  $('twin-out').addEventListener('click',()=>zoom(1.25));
+  $('twin-full').addEventListener('click',async()=>{
+    try {if(document.fullscreenElement===stage)await document.exitFullscreen();else await stage.requestFullscreen();}catch{tell('Pantalla completa no disponible en este navegador.');}
+  });
+  document.addEventListener('fullscreenchange',resize);
+}

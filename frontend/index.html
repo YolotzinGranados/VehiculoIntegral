@@ -24,6 +24,8 @@
   <link rel="stylesheet" href="./assets/css/auth.css">
   <link rel="stylesheet" href="./assets/css/lab-cv.css?v=3">
   <link rel="stylesheet" href="./assets/css/sensorial.css?v=3">
+  <link rel="stylesheet" href="./assets/css/digital-twin.css?v=1">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
   <style>
     #view-monitor .demo-card, .app-shell .action-card, .app-shell .ws-event,
     .app-shell #joystick-availability, .app-shell #direction-availability,
@@ -399,6 +401,32 @@
             </div>
           </section>
         </div>
+        <section id="digital-twin" class="panel-card twin-panel" aria-labelledby="twin-title">
+          <header class="twin-heading">
+            <div><p class="eyebrow">GEMELO DIGITAL / FASE 2.1</p><h3 id="twin-title">Excavadora 970 TOP</h3></div>
+            <span class="twin-mode">SOLO VISUALIZACIÓN</span>
+          </header>
+          <div class="twin-layout">
+            <div class="twin-stage" id="twin-stage">
+              <div id="twin-canvas" class="twin-canvas" role="img" aria-label="Vista tridimensional estática de la excavadora"></div>
+              <p id="twin-placeholder" class="twin-placeholder">Carga el modelo GLB V6 para visualizar la excavadora.</p>
+              <div class="twin-toolbar" aria-label="Controles de cámara">
+                <button type="button" id="twin-reset" disabled aria-label="Restablecer cámara"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+                <button type="button" id="twin-in" disabled aria-label="Acercar"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
+                <button type="button" id="twin-out" disabled aria-label="Alejar"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
+                <button type="button" id="twin-full" disabled aria-label="Alternar pantalla completa"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <aside class="twin-info">
+              <dl><dt>Modelo</dt><dd id="twin-model">Sin cargar</dd><dt>Pose</dt><dd>Estática · no validada</dd><dt>Modo REAL</dt><dd>Desarmado / no disponible</dd><dt>Último comando</dt><dd>No sincronizado</dd></dl>
+              <label class="twin-file-label" for="twin-file">Abrir GLB local</label>
+              <input id="twin-file" type="file" accept=".glb,model/gltf-binary">
+              <button class="twin-secondary" type="button" id="twin-hosted">Cargar modelo publicado</button>
+              <p id="twin-status" role="status" aria-live="polite">Sin conexión de control desde este visor.</p>
+              <p class="twin-note">Validación geométrica pendiente. Los controles de cámara no envían comandos ni escriben en RDS.</p>
+            </aside>
+          </div>
+        </section>
       </section>
 
       <section
@@ -621,5 +649,5 @@
     </footer>
   </div>
 
-<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js"></script></body>
+<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js"></script><script type="module" src="./assets/js/twin/panel.js?v=1"></script></body>
 </html>
