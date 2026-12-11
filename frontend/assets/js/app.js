@@ -1,3 +1,4 @@
+import { closeCvPanel } from './cv/panel.js';
 import { MonitorView } from './ui/monitor-view.js';
 import { APP_CONFIG } from './config/app-config.js';
 import { HttpClient, getAccessToken } from './api/http-client.js';
@@ -91,11 +92,12 @@ async function openSolPanel() {
   }
 }
 function bindViews() {
-  const tabs = [$('#tab-control'), $('#tab-monitor'), $('#tab-sol')];
+  const tabs = [$('#tab-control'), $('#tab-monitor'), $('#tab-sol'), $('#tab-cv')];
 
   const select = (index) => {
     if (index !== 0) neutralizeBoth();
     if (index !== 2) closeSolPanel();
+    if (index !== 3) closeCvPanel();
 
     tabs.forEach((tab, i) => {
       tab.setAttribute('aria-selected', String(i === index));
@@ -829,6 +831,7 @@ function bindVehicleSelection() {
 
 async function init() {
   window.__CONTROL_IOT_SHUTDOWN__ = () => {
+    closeCvPanel();
     closeSolPanel();
     neutralizeBoth();
     websocketClient.stop();

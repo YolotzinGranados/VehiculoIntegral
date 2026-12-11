@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="./assets/css/remote-control.css?v=clean-control-2">
   <link rel="stylesheet" href="./assets/css/monitoring.css?v=restore-demos-3">
   <link rel="stylesheet" href="./assets/css/auth.css">
+  <link rel="stylesheet" href="./assets/css/lab-cv.css?v=1">
   <style>
     #view-monitor .demo-card, .app-shell .action-card, .app-shell .ws-event,
     .app-shell #joystick-availability, .app-shell #direction-availability,
@@ -34,7 +35,7 @@
     .control-sol-link small { display: block; font-size: .7rem; font-weight: 400; }
     .control-sol-link:hover, .control-sol-link:focus-visible { background: #fec70a; color: #161616; }
     @media (max-width: 420px) { .control-sol-link { flex: 1 1 100%; } }
-    .control-navigation .view-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .control-navigation .view-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
     .control-navigation .view-tabs button { min-width:0; }
     @media(max-width:420px){.control-navigation .view-tabs button{padding-inline:.25rem;font-size:.85rem;}}
   </style>
@@ -141,6 +142,7 @@
           Monitoreo
         </button>
         <button id="tab-sol" role="tab" aria-selected="false" aria-controls="view-sol" tabindex="-1" type="button"><i class="bi bi-soundwave" aria-hidden="true"></i> SOL</button>
+        <button id="tab-cv" role="tab" aria-selected="false" aria-controls="view-cv" tabindex="-1" type="button"><i class="bi bi-camera-video" aria-hidden="true"></i> LAB CV</button>
       </nav>
       </div>
 
@@ -572,6 +574,10 @@
 <div class="latest-movement" style="margin-top:12px"><p id="demoStatus" role="status">Esperando instrucción.</p><p>Progreso de emisión: <strong id="demoProgress">0 / —</strong></p><p>Movimiento: <strong id="demoCurrent">—</strong></p><button id="demoCancel" class="secondary" disabled>Cancelar DEMO</button></div></section>
 <details class="panel activity"><summary><strong>Consola de actividad</strong><small>HTTP / WSS / IA</small></summary><ol id="activityLog" aria-live="polite" aria-label="Eventos recientes"></ol></details>
 </template></section>
+<section id="view-cv" role="tabpanel" aria-labelledby="tab-cv" hidden>
+  <div class="section-heading"><h2>Laboratorio CV</h2><p>Reconocimiento gestual · procesamiento local</p></div>
+  <div class="cv-grid"><article class="cv-panel"><div class="cv-heading"><h3>Cámara y seguimiento</h3><span id="cv-state" role="status">Apagada</span></div><div class="cv-stage"><video id="cv-video" autoplay muted playsinline></video><canvas id="cv-canvas" aria-hidden="true"></canvas><span id="cv-placeholder">Activa la cámara para comenzar</span></div><div class="cv-actions"><button id="cv-start" type="button">Activar cámara</button><button id="cv-close" type="button" disabled>Apagar cámara</button><button id="cv-calibrate" type="button" disabled>Calibrar</button></div><label class="cv-swap"><input id="cv-swap" type="checkbox"> Invertir lateralidad</label><p id="cv-message" role="status">Calibración pendiente.</p></article><article class="cv-panel"><h3>Reconocimiento</h3><div class="cv-stat"><small>Mano izquierda</small><strong id="cv-left">—</strong></div><div class="cv-stat"><small>Mano derecha</small><strong id="cv-right">—</strong></div><div class="cv-stat"><small>Gesto detectado</small><strong id="cv-gesture">—</strong></div><p>Control físico deshabilitado · fase de reconocimiento.</p><details><summary>Guía de gestos</summary><p>Calibra con ambas palmas abiertas y quietas. Inclina la izquierda para desplazamiento. Índice derecho: subir brazo; índice y medio: bajar; pinza: cerrar pala; ambos puños: detener.</p></details></article></div>
+</section>
     </main>
 
     <footer class="app-footer">
