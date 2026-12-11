@@ -919,3 +919,32 @@
 #view-control .pala-stick-help {
   display: none !important;
 }
+
+
+/* Keep the physical controller in one row on narrow screens.
+   Size each component from the available width, not a fixed desktop minimum. */
+@media (max-width: 760px) {
+  .remote-controller { padding: clamp(7px, 2vw, 18px); border-radius: clamp(16px, 5vw, 36px); }
+  .remote-heading { margin-bottom: 12px; padding: 5px 12px; }
+  .remote-controller .remote-body { grid-template-columns: minmax(0, 1fr) minmax(0, .72fr) minmax(0, 1fr); gap: clamp(5px, 1.7vw, 14px); align-items: start; }
+  .remote-controller .remote-movement { grid-column: 1; grid-row: 1; }
+  .remote-controller .remote-functions { grid-column: 2; grid-row: 1; align-self: start; }
+  .remote-controller .remote-pala { grid-column: 3; grid-row: 1; }
+  .remote-controller .panel-heading h3, .remote-controller .remote-pala h3 { font-size: clamp(.48rem, 1.8vw, .8rem); letter-spacing: 0; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .remote-controller .joystick-stage, .remote-controller .pala-pad { width: 100%; min-height: 0; border-width: 2px; box-shadow: 0 0 0 2px #d48f3e, 0 0 0 3px #89511e; }
+  .remote-controller .joystick { width: 72%; min-width: 0; }
+  .remote-controller .joystick-knob, .remote-controller .pala-stick .pala-center { font-size: clamp(.55rem, 2.5vw, 1.25rem); box-shadow: 0 2px 0 #89511e; }
+  .remote-controller .joystick-direction, .remote-controller .joystick-direction span, .remote-controller .pala-direction-label { font-size: clamp(.32rem, 1.1vw, .5rem); line-height: 1; }
+  .remote-controller .joystick-direction i, .remote-controller .pala-direction-label i { font-size: clamp(.45rem, 1.7vw, .85rem); }
+  .remote-controller .direction-up, .remote-controller .pala-label-up { top: 3px; }
+  .remote-controller .direction-down, .remote-controller .pala-label-down { bottom: 3px; }
+  .remote-controller .direction-left, .remote-controller .pala-label-left { left: 2px; }
+  .remote-controller .direction-right, .remote-controller .pala-label-right { right: 2px; }
+  .remote-controller .command-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(4px, 1vw, 8px); }
+  .remote-controller .remote-function-button, .remote-controller .remote-function-button.stop-button { width: 100%; min-height: 0; aspect-ratio: 1; padding: 2px; border-radius: 6px; gap: 2px; box-shadow: 0 2px 0 #44270c; }
+  .remote-controller .remote-power-button { grid-column: 1 / -1; justify-self: center; width: 48%; min-height: 0; aspect-ratio: 1; }
+  .remote-controller .remote-function-button > .bi:first-child, .remote-controller .remote-function-button.stop-button i { font-size: clamp(.75rem, 3vw, 1.35rem); }
+  .remote-controller .remote-function-button .remote-button-label { font-size: clamp(.38rem, 1.3vw, .65rem); }
+  .remote-controller .joystick-footer { margin-top: 8px; }
+  .remote-controller .joystick-status { font-size: clamp(.5rem, 1.5vw, .74rem); }
+}

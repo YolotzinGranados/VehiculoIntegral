@@ -45,25 +45,31 @@ def _groq_error(exc: Exception) -> GroqVoiceError:
 
 # Coincidencias completas: no se extraen órdenes de frases ambiguas.
 _GROQ_ALIASES = {
-    "AVANZAR": ("avanza", "avanzar", "adelante", "avanza hacia adelante", "avanza hacia delante", "ve hacia adelante"),
-    "RETROCEDER": ("retrocede", "retroceder", "reversa", "hacia atras", "ve hacia atras", "retrocede hacia atras"),
-    "GIRAR_IZQUIERDA": ("gira a la izquierda", "gira hacia la izquierda", "gira para la izquierda", "girar izquierda", "girar a la izquierda", "izquierda"),
-    "GIRAR_DERECHA": ("gira a la derecha", "gira hacia la derecha", "gira para la derecha", "girar derecha", "girar a la derecha", "derecha"),
-    "SUBIR_BRAZO": ("sube el brazo", "subir brazo", "levanta el brazo", "subir el brazo"),
-    "BAJAR_BRAZO": ("baja el brazo", "bajar brazo", "bajar el brazo"),
-    "ABRIR_PALA": ("abre la pala", "abrir pala", "abrir la pala"),
-    "CERRAR_PALA": ("cierra la pala", "cerrar pala", "cerrar la pala"),
-    "SUBIR_PALA": ("sube la pala", "subir pala", "levanta la pala"),
-    "BAJAR_PALA": ("baja la pala", "bajar pala"),
-    "PALA_IZQUIERDA": ("pala izquierda", "gira pala a la izquierda", "gira pala hacia la izquierda", "gira pala para la izquierda", "gira la pala a la izquierda", "gira la pala hacia la izquierda", "gira la pala para la izquierda", "girar pala a la izquierda", "girar pala hacia la izquierda", "girar pala para la izquierda", "girar la pala a la izquierda", "girar la pala hacia la izquierda", "girar la pala para la izquierda", "mueve pala a la izquierda", "mueve pala hacia la izquierda", "mueve pala para la izquierda", "mueve la pala a la izquierda", "mueve la pala hacia la izquierda", "mueve la pala para la izquierda", "mover pala a la izquierda", "mover pala hacia la izquierda", "mover pala para la izquierda", "mover la pala a la izquierda", "mover la pala hacia la izquierda", "mover la pala para la izquierda"),
-    "PALA_DERECHA": ("pala derecha", "gira pala a la derecha", "gira pala hacia la derecha", "gira pala para la derecha", "gira la pala a la derecha", "gira la pala hacia la derecha", "gira la pala para la derecha", "girar pala a la derecha", "girar pala hacia la derecha", "girar pala para la derecha", "girar la pala a la derecha", "girar la pala hacia la derecha", "girar la pala para la derecha", "mueve pala a la derecha", "mueve pala hacia la derecha", "mueve pala para la derecha", "mueve la pala a la derecha", "mueve la pala hacia la derecha", "mueve la pala para la derecha", "mover pala a la derecha", "mover pala hacia la derecha", "mover pala para la derecha", "mover la pala a la derecha", "mover la pala hacia la derecha", "mover la pala para la derecha"),
-    "DETENER": ("detente", "deten", "detener", "para", "alto", "stop", "deten la excavadora"),
+    "AVANZAR": ("muevete hacia adelante", "sigue derecho", "quiero que avances", "necesito que avances", "ve al frente", "avanza", "avanzar", "adelante", "avanza hacia adelante", "avanza hacia delante", "ve hacia adelante"),
+    "RETROCEDER": ("da reversa", "echate para atras", "muevete hacia atras", "necesito que retrocedas", "quiero que retrocedas", "retrocede", "retroceder", "reversa", "hacia atras", "ve hacia atras", "retrocede hacia atras"),
+    "GIRAR_IZQUIERDA": ("da vuelta a la izquierda", "muevete hacia la izquierda", "por favor gira hacia la izquierda", "gira a la izquierda", "gira hacia la izquierda", "gira para la izquierda", "girar izquierda", "girar a la izquierda", "izquierda"),
+    "GIRAR_DERECHA": ("da vuelta a la derecha", "muevete hacia la derecha", "por favor gira hacia la derecha", "gira a la derecha", "gira hacia la derecha", "gira para la derecha", "girar derecha", "girar a la derecha", "derecha"),
+    "SUBIR_BRAZO": ("eleva el brazo", "levanta brazo", "mueve el brazo hacia arriba", "sube el brazo", "subir brazo", "levanta el brazo", "subir el brazo"),
+    "BAJAR_BRAZO": ("desciende el brazo", "mueve el brazo hacia abajo", "necesito que muevas el brazo hacia abajo", "baja el brazo", "bajar brazo", "bajar el brazo"),
+    "ABRIR_PALA": ("abre el cucharon", "abre el cazo", "abre la pala", "abrir pala", "abrir la pala"),
+    "CERRAR_PALA": ("cierra el cucharon", "cierra el cazo", "cierra la pala", "cerrar pala", "cerrar la pala"),
+    "SUBIR_PALA": ("eleva la pala", "levanta pala", "me gustaria que levantaras la pala", "sube el cucharon", "sube la pala", "subir pala", "levanta la pala"),
+    "BAJAR_PALA": ("desciende la pala", "mueve la pala hacia abajo", "baja el cucharon", "baja la pala", "bajar pala"),
+    "PALA_IZQUIERDA": ("mueve el cucharon hacia la izquierda", "gira el cucharon a la izquierda", "pala izquierda", "gira pala a la izquierda", "gira pala hacia la izquierda", "gira pala para la izquierda", "gira la pala a la izquierda", "gira la pala hacia la izquierda", "gira la pala para la izquierda", "girar pala a la izquierda", "girar pala hacia la izquierda", "girar pala para la izquierda", "girar la pala a la izquierda", "girar la pala hacia la izquierda", "girar la pala para la izquierda", "mueve pala a la izquierda", "mueve pala hacia la izquierda", "mueve pala para la izquierda", "mueve la pala a la izquierda", "mueve la pala hacia la izquierda", "mueve la pala para la izquierda", "mover pala a la izquierda", "mover pala hacia la izquierda", "mover pala para la izquierda", "mover la pala a la izquierda", "mover la pala hacia la izquierda", "mover la pala para la izquierda"),
+    "PALA_DERECHA": ("mueve el cucharon hacia la derecha", "gira el cucharon a la derecha", "pala derecha", "gira pala a la derecha", "gira pala hacia la derecha", "gira pala para la derecha", "gira la pala a la derecha", "gira la pala hacia la derecha", "gira la pala para la derecha", "girar pala a la derecha", "girar pala hacia la derecha", "girar pala para la derecha", "girar la pala a la derecha", "girar la pala hacia la derecha", "girar la pala para la derecha", "mueve pala a la derecha", "mueve pala hacia la derecha", "mueve pala para la derecha", "mueve la pala a la derecha", "mueve la pala hacia la derecha", "mueve la pala para la derecha", "mover pala a la derecha", "mover pala hacia la derecha", "mover pala para la derecha", "mover la pala a la derecha", "mover la pala hacia la derecha", "mover la pala para la derecha"),
+    "DETENER": ("frena", "deja de moverte", "para la excavadora", "detente", "deten", "detener", "para", "alto", "stop", "deten la excavadora"),
     "DETENER_TODO": ("deten todo", "detener todo"),
-    "LUCES": ("luces", "cambiar luces", "cambia las luces", "alternar luces", "alternar las luces"),
-    "MUTE": ("mute", "cambiar sonido", "cambia el sonido", "alternar sonido", "alternar el sonido"),
-    "VELOCIDAD": ("velocidad", "cambiar velocidad", "cambia la velocidad", "alternar velocidad"),
+    "LUCES": ("alterna la iluminacion", "cambia la iluminacion", "luces", "cambiar luces", "cambia las luces", "alternar luces", "alternar las luces"),
+    "MUTE": ("alterna el sonido", "cambia el audio", "mute", "cambiar sonido", "cambia el sonido", "alternar sonido", "alternar el sonido"),
+    "VELOCIDAD": ("alterna la velocidad", "velocidad", "cambiar velocidad", "cambia la velocidad", "alternar velocidad"),
     "ENCENDIDO": ("encendido", "alternar encendido", "cambiar encendido", "cambia el encendido"),
 }
+
+
+# Resolve aliases to the actual active catalog name, never a fabricated ID.
+def _canonical_motion(name: str) -> str:
+    normalized = re.sub(r"[ -]+", "_", name.strip().upper())
+    return {"IZQUIERDA": "GIRAR_IZQUIERDA", "DERECHA": "GIRAR_DERECHA"}.get(normalized, normalized)
 
 
 def control_power_intent(transcript: str) -> str | None:
@@ -94,7 +100,7 @@ def _groq_alias(transcript: str, catalog: list[dict]) -> str | None:
         if not command.get("activo"):
             continue
         name = str(command.get("nombre", ""))
-        canonical = re.sub(r"[ -]+", "_", name.strip().upper())
+        canonical = _canonical_motion(name)
         if text in _GROQ_ALIASES.get(canonical, ()):
             matches.append(name)
     return matches[0] if len(matches) == 1 else None
@@ -110,6 +116,8 @@ _SEMANTIC_COMMANDS = {
     "GIRAR_DERECHA": (r"\bderecha\b", r"\b(?:gir\w*|dobl\w*|volte\w*|muev\w*|mover\w*|ve|vayas|dirig\w*)\b"),
     "SUBIR_BRAZO": (r"\bbrazo\b", r"\b(?:sub\w*|levant\w*|elev\w*|arriba)\b"),
     "BAJAR_BRAZO": (r"\bbrazo\b", r"\b(?:baj\w*|descend\w*|abajo)\b"),
+    "SUBIR_PALA": (r"\b(?:pala|cucharon|cazo)\b", r"\b(?:sub\w*|levant\w*|elev\w*|arriba)\b"),
+    "BAJAR_PALA": (r"\b(?:pala|cucharon|cazo)\b", r"\b(?:baj\w*|descend\w*|abajo)\b"),
     "ABRIR_PALA": (r"\b(?:pala|cucharon|cazo)\b", r"\b(?:abr\w*|abiert\w*)\b"),
     "CERRAR_PALA": (r"\b(?:pala|cucharon|cazo)\b", r"\b(?:cierr\w*|cerr\w*)\b"),
     "PALA_IZQUIERDA": (r"\b(?:pala|cucharon|cazo)\b", r"\bizquierda\b", r"\b(?:gir\w*|muev\w*|mov\w*|volte\w*|dobl\w*)\b"),
@@ -155,7 +163,7 @@ def _semantic_candidates(transcript: str, catalog: list[dict]) -> list[str]:
     actions = re.findall(r"\b(?:avanz\w*|avanc\w*|retroced\w*|gir\w*|dobl\w*|volte\w*|muev\w*|mover\w*|sub\w*|levant\w*|elev\w*|baj\w*|descend\w*|abr\w*|cierr\w*|cerr\w*|deten\w*|deteng\w*|fren\w*|cambi\w*|altern\w*)\b", text)
     if len(actions) > 1:
         return []
-    matches = [str(c["nombre"]) for c in catalog if c.get("activo") and c.get("nombre") == possible[0]]
+    matches = [str(c["nombre"]) for c in catalog if c.get("activo") and _canonical_motion(str(c.get("nombre", ""))) == possible[0]]
     return matches if len(matches) == 1 else []
 
 def _semantic_command(client, transcript: str, catalog: list[dict], model: str) -> str | None:

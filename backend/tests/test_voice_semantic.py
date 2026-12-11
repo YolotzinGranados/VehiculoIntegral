@@ -96,3 +96,18 @@ def test_unassigned_bucket_never_becomes_chassis_turn():
 @pytest.mark.parametrize("phrase,expected", [("Enciende control","control_habilitar"),("Prende el control","control_habilitar"),("Activa control","control_habilitar"),("Apaga el control","control_deshabilitar"),("Desactiva control","control_deshabilitar"),("No enciendas control",None),("Enciende control y avanza",None),("¿Activa control?",None)])
 def test_control_power_intent(phrase,expected):
     assert voice.control_power_intent(phrase)==expected
+
+@pytest.mark.parametrize("phrase,name", [("Da vuelta a la izquierda","IZQUIERDA"),("Muévete hacia la derecha","DERECHA"),("Eleva la pala","SUBIR_PALA"),("Mueve la pala hacia abajo","BAJAR_PALA"),("Abre el cucharón","ABRIR_PALA"),("Échate para atrás","RETROCEDER")])
+def test_expanded_live_catalog_aliases(phrase,name):
+    assert voice._groq_alias(phrase,[{"nombre":name,"activo":True}])==name
+    assert voice._groq_alias(phrase,[{"nombre":name,"activo":False}]) is None
+
+def test_live_direction_semantics_and_duplicate():
+    catalog=[{"nombre":"DERECHA","activo":True}]
+    assert voice._semantic_candidates("Necesito que gires hacia la derecha",catalog)==["DERECHA"]
+    assert voice._groq_alias("Gira a la derecha",catalog+[{"nombre":"GIRAR_DERECHA","activo":True}]) is None
+    assert voice._semantic_candidates("Necesito que gires hacia la derecha",catalog+[{"nombre":"GIRAR_DERECHA","activo":True}])==[]
+
+@pytest.mark.parametrize("phrase,name",[("Necesito que levantes la pala","SUBIR_PALA"),("Quiero que bajes la pala","BAJAR_PALA")])
+def test_bucket_vertical_semantics(phrase,name):
+    assert voice._semantic_candidates(phrase,CAT)==[name]
