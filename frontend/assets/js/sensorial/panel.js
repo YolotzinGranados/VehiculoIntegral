@@ -34,14 +34,16 @@ else if(neutral){
   if(lastPose!==pose.time){orientation=orientationStep(orientation,pose,neutral,pose.time,config);lastPose=pose.time;}
   let pulseIntent;
   if(valid&&lastMotion!==motion.time){const prior=shake.phase;shake=shakeStep(shake,motion,motion.time,config);lastMotion=motion.time;pulseIntent=shake.intent;if(pulseIntent==='LUZ'&&lookup('APAGAR_LUCES'))pulseIntent='APAGAR_LUCES';if(controller.active&&!controller.active.until&&!prior&&shake.phase)controller.stop('Sacudida durante desplazamiento');}
-  if(pulseIntent&&orientation.neutral)lastPulse={intent:pulseIntent,until:t+1200};
-  if(pulseIntent&&!orientation.neutral)controller.stop('Sacudida fuera de neutral');
-  const intent=manual||(orientation.neutral?pulseIntent:null)||(!shake.phase&&!pulseIntent?orientation.intent:null);
+  const pulseNeutral=orientation.neutral && Math.abs(delta.beta)<config.tracks && Math.abs(delta.gamma)<config.tracks;
+  if(pulseIntent&&pulseNeutral)lastPulse={intent:pulseIntent,until:t+1800};
+  set('diagnostic', 'α relativo '+delta.alpha.toFixed(1)+'° · vertical '+(motionValid?motion.vertical.toFixed(2):'—')+' · '+(shake.phase||'reposo')+' · '+(motionValid?(motion.estimated?'gravedad estimada':'aceleración directa'):'sin aceleración'));
+  if(pulseIntent&&!pulseNeutral)controller.stop('Sacudida fuera de neutral');
+  const intent=manual||(pulseNeutral?pulseIntent:null)||(!shake.phase&&!pulseIntent?orientation.intent:null);
   const shown=intent||(orientation.neutral&&lastPulse?.until>t?lastPulse.intent:null);
   set('gesture',shown?(labels[shown]||shown):orientation.conflict?'Conflicto de ejes':orientation.neutral?'Neutral':orientation.candidate?'Estabilizando · '+labels[orientation.candidate]:'Inclinación en transición');
   if(valid&&(controller.active?.until||!shake.phase||orientation.conflict))controller.tick(intent,{pulse:Boolean(manual||pulseIntent),neutral:!manual&&!pulseIntent&&orientation.neutral,conflict:orientation.conflict});
   manual=undefined;
-}else{set('relative','—');set('gesture','Calibración pendiente');}
+}else{set('relative','—');set('diagnostic','Calibra para ver las fases');set('gesture','Calibración pendiente');}
 set('arm',(controller.remote?'FÍSICO':'LOCAL')+' / '+(controller.armed?'HABILITADO':'DESARMADO'));for(const b of el('mechanisms').querySelectorAll('button'))b.disabled=!controller.armed||!orientation?.neutral||Boolean(controller.active)||controller.remote&&!lookup(b.dataset.intent);
 }
 export function configureSensorial(api){bridge=api;controller=new CommandController({now,lookup,pulse:config.pulse,canMove:()=>ctx().ready&&started&&!sim&&!document.hidden,canStop:()=>ctx().stopReady,send:async(c,stop)=>{const result=await (stop?bridge.stop():bridge.send(c));if(result?.ignored||result?.duplicate&&!stop)throw Error('Orden no confirmada');return result;},report(type,d){if(type==='request')set('result','Enviando '+d.nombre);if(type==='request')set('requested',d.nombre+' · código '+d.codigo);if(type==='accepted')set('result',d?.comando?'Registrado: '+d.comando+' · clientes notificados: '+(d.clientes_notificados??'—'):'Respuesta recibida; verifica WSS');if(type==='error')set('result','Error: '+d);if(type==='gesture')set('operation','Movimiento activo · '+(labels[d]||d));if(type==='stop')set('operation','DETENER · '+d);}});

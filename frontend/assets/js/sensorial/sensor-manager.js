@@ -35,8 +35,13 @@ export class SensorManager {
       y: gravity.y - 9.80665 * Math.sin(b),
       z: gravity.z - 9.80665 * Math.cos(b) * Math.cos(g)
     };
+    const vertical=worldVertical(acceleration,pose);
+    // Project onto two axes perpendicular to gravity, rather than comparing
+    // device X/Y with world Z when the device is tilted.
+    const horizontal=[Math.cos(g)*acceleration.x+Math.sin(g)*acceleration.z,
+      Math.sin(b)*Math.sin(g)*acceleration.x+Math.cos(b)*acceleration.y-Math.sin(b)*Math.cos(g)*acceleration.z];
     this.motion = { x: acceleration.x, y: acceleration.y, z: acceleration.z,
-      vertical: worldVertical(acceleration, pose), time, estimated: !valid(vector) };
+      vertical, horizontal, time, estimated: !valid(vector) };
   };
 
   async start() {

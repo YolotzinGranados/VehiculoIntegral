@@ -33,13 +33,14 @@ export function orientationStep(state, sample, neutral, now, settings) {
   const active = [
     Math.abs(beta) >= settings.tracks && (beta > 0 ? 'AVANCE' : 'RETROCESO'),
     Math.abs(gamma) >= settings.tracks && (gamma > 0 ? 'DERECHA' : 'IZQUIERDA'),
-    Math.abs(alpha) >= settings.cabin && (alpha > 0 ? 'CABINA_DER' : 'CABINA_IZQ')
+    Math.abs(alpha) >= settings.cabin && Math.abs(beta)<settings.tracks && Math.abs(gamma)<settings.tracks && (alpha > 0 ? 'CABINA_DER' : 'CABINA_IZQ')
   ].filter(Boolean);
   const outside = Math.abs(input.beta) >= settings.tracks ||
     Math.abs(input.gamma) >= settings.tracks || Math.abs(input.alpha) >= settings.cabin;
-  const candidate = active.length === 1 ? active[0] : null;
+  const yawConflict=Math.abs(alpha)>=settings.cabin && (Math.abs(beta)>=settings.tracks || Math.abs(gamma)>=settings.tracks);
+  const candidate = active.length === 1 && !yawConflict ? active[0] : null;
   const since = state?.candidate === candidate ? state.since : now;
   return { filtered, time: now, candidate, since, neutral: !outside && active.length === 0,
-    conflict: active.length > 1,
+    conflict: active.length > 1 || yawConflict,
     intent: candidate && outside && now - since >= settings.stable ? candidate : null };
 }
