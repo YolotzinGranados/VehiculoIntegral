@@ -167,9 +167,7 @@ def health(db: Database = Depends(get_db)):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://yolotzingranados.github.io",
-    ],
+    allow_origins=list(FRONTEND_ALLOWED_ORIGINS),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
