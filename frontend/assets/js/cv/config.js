@@ -9,3 +9,15 @@ export const CONFIG = Object.freeze({
 // Semantic labels, not remote IDs. Aliases come from CONTROL; ambiguity is rejected.
 export const ALIASES=Object.freeze(Object.fromEntries(['DETENER','AVANZAR','RETROCEDER','IZQUIERDA','DERECHA','SUBIR_PALA','BAJAR_PALA','PALA_IZQUIERDA','PALA_DERECHA','LUCES','MUTE','VELOCIDAD'].map(name=>[name,[name]])));
 export const GESTURES=Object.freeze(Object.keys(ALIASES));
+
+// Exact official name first; older catalogs use GIRAR_ for the tracks.
+export function resolveCvCommand(catalog, gesture) {
+  const normalize = name => String(name ?? '').trim().toUpperCase().replace(/[ -]+/g,'_');
+  if (!Object.hasOwn(ALIASES,gesture)) return null;
+  const rows = (Array.isArray(catalog)?catalog:[]).filter(c=>c && c.activo!==false && Number.isInteger(Number(c.id_comando)) && Number(c.id_comando)>0 && Number.isInteger(Number(c.codigo)));
+  const exact = rows.filter(c=>normalize(c.nombre)===gesture);
+  if (exact.length) return exact.length===1?exact[0]:null;
+  if (gesture!=='IZQUIERDA' && gesture!=='DERECHA') return null;
+  const legacy=rows.filter(c=>normalize(c.nombre)==='GIRAR_'+gesture);
+  return legacy.length===1?legacy[0]:null;
+}

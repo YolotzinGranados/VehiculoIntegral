@@ -20,6 +20,7 @@ export class CommandDispatcher {
     this.stopCommand = null;
     this.busy = false;
     this.stopRequested = false;
+    this.stopSource = 'stop';
     this.pendingJoystickCommand = null;
     this.pendingSource = null;
     this.activeCommandId = null;
@@ -106,7 +107,7 @@ export class CommandDispatcher {
     return this.#drain();
   }
 
-  stop() {
+  stop({ source = 'stop' } = {}) {
     if (this.isDemoActive()) {
       if (!this.cancelDemo) {
         return Promise.reject(new AppError(
@@ -156,6 +157,7 @@ export class CommandDispatcher {
     this.pendingJoystickCommand = null;
     this.pendingSource = null;
     this.stopRequested = true;
+    this.stopSource = source;
 
     this.onState({
       state: 'stopping',
@@ -197,6 +199,8 @@ export class CommandDispatcher {
           this.stopRequested = false;
           command = this.stopCommand;
           isStop = true;
+          source = this.stopSource;
+          this.stopSource = 'stop';
         } else {
           command = this.pendingJoystickCommand;
           source = this.pendingSource || 'button';
@@ -217,7 +221,7 @@ export class CommandDispatcher {
 
         try {
           const response = await this.commandApi.executeMovement(
-            command.id_comando
+            command.id_comando, { origin: source === 'cv' ? 'LAB_CV' : undefined }
           );
 
           if (response?.evento_enviado_dispositivo === false) {

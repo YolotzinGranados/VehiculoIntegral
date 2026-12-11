@@ -239,6 +239,9 @@ class WebSocketManager:
     async def enviar_movimiento_real(self, id_vehiculo: int, mensaje: dict) -> dict:
         """Envío único al ESP antes de notificar al navegador. No equivale a ACK."""
         enviado = await self.enviar_a_dispositivo(id_vehiculo, mensaje)
+        logger.info("Entrega ESP8266: vehiculo=%s comando=%s codigo=%s origen=%s evento=%s enviado=%s",
+                    id_vehiculo, mensaje.get("comando"), mensaje.get("codigo"),
+                    mensaje.get("origen"), mensaje.get("event_id"), enviado)
         # Un evento registrado pero sin envío no debe aparecer como movimiento
         # físico en el gemelo digital ni en los controles.
         web = await self.notificar_clientes_web(id_vehiculo, {

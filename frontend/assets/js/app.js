@@ -1,6 +1,6 @@
 import { configureSensorial, closeSensorial, sensorialEngaged, sensorialEvent } from './sensorial/panel.js?v=8';
-import { closeCvPanel, configureCv, cvEngaged, cvEvent, cvCommandState } from './cv/panel.js';
-import { ALIASES as CV_ALIASES } from './cv/config.js';
+import { closeCvPanel, configureCv, cvEngaged, cvEvent, cvCommandState } from './cv/panel.js?v=11';
+import { resolveCvCommand } from './cv/config.js?v=11';
 import { MonitorView } from './ui/monitor-view.js';
 import { APP_CONFIG } from './config/app-config.js';
 import { HttpClient, getAccessToken } from './api/http-client.js';
@@ -885,11 +885,11 @@ async function init() {
     power: async () => { if ($('#view-cv').hidden || !getAccessToken() || manualControlEnabled) throw new Error('Encendido no disponible.'); const c=activeCatalog.find(c=>c.nombre==='ENCENDIDO'); return toggleControlPower(c); },
     send: async gesture => {
       if ($('#view-cv').hidden || !getAccessToken() || !hasControlAccess() || connectivityController.state.websocket!=='online' || demoController.isActive() || manualControlActive()) throw new Error('Control no disponible.');
-      const matches=activeCatalog.filter(c=>(CV_ALIASES[gesture]||[]).includes(String(c.nombre).trim().toUpperCase().replace(/[ -]+/g,'_')));
-      if(matches.length!==1)throw new Error('Comando ausente o ambiguo: '+gesture);
-      return dispatcher.send(matches[0],{source:'cv'});
+      const command=resolveCvCommand(activeCatalog,gesture);
+      if(!command)throw new Error('Comando ausente o ambiguo: '+gesture);
+      return dispatcher.send(command,{source:'cv'});
     },
-    stop: () => dispatcher.stop(),
+    stop: () => dispatcher.stop({source:'cv'}),
     refresh: () => connectivityController.checkHealth(),
     history: () => monitorView.refresh(),
     reconnect: async () => {

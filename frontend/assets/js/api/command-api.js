@@ -15,12 +15,12 @@ export class CommandApi {
     );
   }
 
-  async executeMovement(commandId) {
+  async executeMovement(commandId, { origin = this.origin } = {}) {
     const data = await this.http.post(
       `/vehiculos/${this.vehicleId}/movimientos`,
       {
         id_comando: Number(commandId),
-        origen: this.origin,
+        origen: origin,
       },
       {
         timeoutMs: 12000,
