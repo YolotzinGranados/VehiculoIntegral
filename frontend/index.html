@@ -618,11 +618,13 @@
 <div class="latest-heading"><span id="latestSymbol" class="latest-symbol" aria-hidden="true">—</span><div class="latest-copy"><h3 id="latestCommand" aria-live="polite">Sin movimientos</h3><p id="latestMeta" class="muted">Esperando un evento WSS.</p><p id="latestKind" class="event-kind" hidden></p></div></div>
 <div class="latest-dates"><div><small>Fecha</small><strong id="latestDate">—</strong></div><div><small>Hora</small><strong id="latestTime">—</strong></div></div>
 </section>
+<div hidden style="display:none!important" aria-hidden="true">
 <div class="history-heading"><div><p class="eyebrow industrial">HISTORIAL PERSISTENTE</p><h3 id="rdsHistoryTitle">Últimos 5 registros · RDS</h3></div><span id="rdsCount" class="catalog-label">— / 5</span></div>
 <p id="rdsHistoryStatus" class="muted" role="status">Conecta para consultar RDS.</p>
 <button id="refreshHistory" class="secondary" type="button" disabled>Actualizar historial</button>
 <div class="history-scroll" tabindex="0" role="region" aria-labelledby="rdsHistoryTitle"><table class="history-table"><thead><tr><th scope="col">Movimiento</th><th scope="col">Cód.</th><th scope="col">Origen</th><th scope="col">Fecha / hora</th></tr></thead><tbody id="rdsHistory"></tbody></table></div>
 <p class="monitor-note muted">Registros individuales guardados en RDS; no incluye simulaciones ni DEMOS. La fecha sin zona horaria se muestra tal como la entrega la base de datos. Un registro no confirma ejecución física.</p>
+</div>
 <div class="stop-zone"><button id="stopButton" class="stop-button" disabled><span aria-hidden="true">■</span><span>DETENER<small>Orden directa · Sin IA</small></span></button><p class="muted">No sustituye un paro físico de emergencia.</p><style>#demoCancel:disabled{display:none}#demoCancel{width:100%;margin-top:5px;min-height:36px}</style><button id="demoCancel" class="secondary" disabled>Cancelar DEMO</button></div>
 </section>
 </div>
