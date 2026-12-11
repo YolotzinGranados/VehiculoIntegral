@@ -311,3 +311,154 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.app-shell *::-webkit-scrollbar,
  #view-sensorial .sensor-panel .panel-heading{margin-bottom:3px}
  #view-sensorial .sensor-actions,#view-sensorial .sensor-details{margin-block:3px}
 }
+
+/* Mobile dashboard: use the actual dynamic viewport and keep live controls
+   ahead of optional diagnostics. Never disable touch or clip a safety control. */
+@media(max-width:900px) and (orientation:portrait),(max-width:1000px) and (max-height:550px){
+ html,body{min-width:0;max-width:100%;overflow:hidden}
+ .app-shell:not([hidden]){height:100dvh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+ .app-shell>.app-header{padding:4px 0;max-height:none;overflow:visible}
+ .app-shell>.app-header .app-container{width:calc(100% - 12px)}
+ .app-shell .header-main{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1fr);gap:3px 6px;align-items:center}
+ .app-shell .brand-lockup{gap:5px;min-width:0}
+ .app-shell .brand-mark{width:28px;height:28px;font-size:1rem;border-radius:7px}
+ .app-shell .brand-title{font-size:1rem;white-space:nowrap}
+ .app-shell .brand-lockup .eyebrow{display:none}
+ .app-shell .header-vehicle{padding:0;text-align:right;font-size:.65rem;line-height:1.1}
+ .app-shell .header-vehicle-label{font-size:.5rem;letter-spacing:.05em}
+ .app-shell #vehicle-name{font-size:.72rem;overflow-wrap:anywhere}
+ .app-shell #vehicle-meta{font-size:.6rem;line-height:1.1}
+ .app-shell .vehicle-form{grid-column:1/-1;gap:2px}
+ .app-shell .vehicle-form>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .app-shell .vehicle-fields{grid-template-columns:minmax(0,1fr) auto;gap:4px}
+ .app-shell .vehicle-fields>*{min-height:34px;font-size:.73rem;padding:3px 7px}
+ .app-shell #vehicle-feedback{font-size:.62rem;line-height:1.15}
+ .app-shell #main-content{width:calc(100% - 10px);padding:3px 0;gap:4px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,clamp(65px,12dvh,105px)) minmax(0,1fr)}
+ #main-content>.control-navigation .view-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:2px;padding:2px;border-radius:8px}
+ #main-content>.control-navigation .view-tabs button{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:38px;padding:3px 1px;font-size:clamp(.57rem,1.8vw,.75rem);line-height:1.05;white-space:normal;overflow-wrap:anywhere;border-radius:6px}
+ #main-content>.control-navigation .view-tabs button i{font-size:.83rem;margin:0}
+ #main-content>#global-alert{font-size:.65rem;padding:3px 5px;max-height:10dvh}
+ #main-content>#digital-twin{grid-column:1;grid-row:3;max-height:100%;height:100%;min-height:0;padding:4px 5px;display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);align-items:stretch;gap:4px;overflow:hidden}
+ #main-content>#digital-twin .twin-heading{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;min-width:0}
+ #main-content>#digital-twin .twin-heading .eyebrow{font-size:.49rem;letter-spacing:.035em;margin:0}
+ #main-content>#digital-twin .twin-heading h3{font-size:.78rem;line-height:1.1}
+ #main-content>#digital-twin .twin-mode{font-size:.49rem;padding:2px 3px;line-height:1.1}
+ #main-content>#digital-twin .twin-layout{display:block;min-height:0;position:relative}
+ #main-content>#digital-twin .twin-stage{height:100%;min-height:0;max-height:none;width:100%;border-radius:6px}
+ #main-content>#digital-twin .twin-stage:fullscreen{height:100%;width:100%}
+ #main-content>#digital-twin .twin-info{display:none}
+ #main-content>#digital-twin .twin-toolbar{top:2px;right:2px;gap:2px}
+ #main-content>#digital-twin .twin-toolbar button{min-width:27px;min-height:27px;padding:1px;font-size:.7rem}
+ #main-content>#digital-twin .twin-placeholder{padding:3px;font-size:.62rem}
+ #main-content>[role=tabpanel]:not([hidden]){grid-column:1;grid-row:4;padding:1px;min-height:0;max-height:100%;scrollbar-width:none}
+ #main-content>[role=tabpanel]>.section-heading{margin:0;padding:4px 7px;gap:3px;flex-direction:row;align-items:center;border-radius:8px}
+ #main-content>[role=tabpanel]>.section-heading h2{font-size:.88rem;line-height:1.12}
+ #main-content>[role=tabpanel]>.section-heading .eyebrow{font-size:.52rem;margin:0}
+ .app-shell>.app-footer .footer-content{padding:2px 0;min-height:0;gap:3px;flex-wrap:nowrap}
+ .app-shell>.app-footer .footer-brand{font-size:.5rem;letter-spacing:0;white-space:nowrap}
+ .app-shell>.app-footer .footer-credit{font-size:.51rem;line-height:1.1}
+ .app-shell>.app-footer .footer-note{display:none}
+ #main-content>#view-control{gap:4px}
+ #view-control .vehicle-state-chip{font-size:.58rem;padding:3px 5px}
+ #view-control .control-grid{gap:4px}
+ #view-control .remote-controller{--pad-size:clamp(75px,calc(100cqh - 145px),170px);padding:5px 6px 7px;border-radius:16px 16px 24px 24px}
+ #view-control .remote-heading{margin:0 auto 4px;padding:2px 7px}
+ #view-control .remote-heading h3{font-size:.7rem}
+ #view-control .remote-body{gap:4px;grid-template-columns:minmax(0,1fr) minmax(65px,.6fr) minmax(0,1fr)}
+ #view-control .remote-controller .panel-heading h3,#view-control .remote-controller .remote-pala h3{margin-bottom:5px;font-size:.6rem}
+ #view-control .remote-controller .command-grid{gap:3px;max-width:92px}
+ #view-control .remote-controller .remote-function-button,#view-control .remote-controller .remote-function-button.stop-button{max-height:44px;min-height:34px}
+ #view-control .demo-card{padding:5px 7px;border-radius:8px}
+ #view-control .demo-card .panel-heading h3{font-size:.75rem}
+ #view-control .demo-controls{gap:3px}
+ #view-control .demo-controls select,#view-control .demo-actions .btn{min-height:34px;font-size:.65rem}
+ #view-control .demo-status-box{margin-top:3px;padding:3px 5px}
+ #view-control .demo-status-top{margin-bottom:2px}
+ #view-control .demo-current-step{font-size:.58rem;line-height:1.15}
+ #view-monitor .connectivity-item{padding:4px 3px;gap:3px}
+ #view-monitor .connectivity-copy strong{font-size:.6rem}
+ #view-monitor .connectivity-copy small{font-size:.57rem}
+ #view-monitor .monitor-layout{gap:4px}
+ #view-monitor .latest-card,#view-monitor .history-card{padding:5px 6px}
+ #view-monitor .latest-card .monitor-note{display:none}
+ #view-monitor .history-card .panel-description,#view-monitor .history-card .monitor-note{font-size:.56rem;margin:2px 0}
+ #view-monitor .history-table{font-size:.64rem}
+ #view-monitor .history-table th,#view-monitor .history-table td{padding:2px 3px;line-height:1.15}
+ #view-monitor #monitor-refresh{min-height:30px}
+ #view-cv .cv-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:4px}
+ #view-cv .cv-panel{padding:5px;gap:3px}
+ #view-cv .cv-panel h3{font-size:.77rem}
+ #view-cv .cv-stage{width:100%;max-width:200px;margin:4px auto}
+ #view-cv .cv-panel button{min-height:36px;padding:3px 4px;font-size:.64rem}
+ #view-cv .cv-actions{gap:3px}
+ #view-cv .cv-panel:nth-child(2)>.cv-actions{grid-template-columns:minmax(0,1fr)}
+ #view-cv .cv-stat{padding:3px 4px;margin:2px 0}
+ #view-cv .cv-stat small,#view-cv .cv-panel details,#view-cv .cv-panel p{font-size:.59rem;line-height:1.15}
+ #view-cv #cv-stop{min-height:40px}
+ #view-cv .cv-swap{font-size:.62rem;margin:3px 0}
+ #view-cv>.section-heading p{font-size:.61rem}
+ #view-sensorial .sensor-grid{grid-template-columns:minmax(0,1fr);gap:4px}
+ #view-sensorial .sensor-panel{padding:4px 6px}
+ #view-sensorial .sensor-panel:first-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+ #view-sensorial .sensor-panel:first-child>.panel-heading,#view-sensorial .sensor-panel:first-child>.sensor-setup,#view-sensorial .sensor-panel:first-child>.sensor-calibration{grid-column:1/-1;margin:0}
+ #view-sensorial .sensor-panel:first-child>.sensor-details{margin:0}
+ #view-sensorial .sensor-panel:first-child>.sensor-details[open]{grid-column:1/-1}
+ #view-sensorial .sensor-panel .panel-heading{gap:3px;margin:0 0 3px}
+ #view-sensorial .sensor-panel h3{font-size:.75rem}
+ #view-sensorial .sensor-chip{font-size:.56rem;padding:2px 4px}
+ #view-sensorial .sensor-panel .btn{min-height:34px;padding:3px 4px;font-size:.66rem}
+ #view-sensorial .sensor-panel .sensor-primary .btn{min-height:44px!important;font-size:.73rem}
+ #view-sensorial .sensor-actions,#view-sensorial .sensor-mode,#view-sensorial .sensor-consent{margin:2px 0;gap:3px}
+ #view-sensorial .sensor-consent{padding:3px 5px}
+ #view-sensorial .sensor-consent small{display:none}
+ #view-sensorial .sensor-command-stage{padding:3px 5px;gap:1px 4px}
+ #view-sensorial .sensor-command-stage>small{font-size:.58rem}
+ #view-sensorial .sensor-command-stage>small:not([id]){display:none}
+ #view-sensorial .sensor-hint{font-size:.59rem;margin:2px 0;line-height:1.12}
+ #view-sensorial .sensor-details{margin:2px 0;padding:3px 4px;font-size:.61rem}
+ #view-sensorial .sensor-details summary{min-height:20px}
+ #view-sensorial .sensor-details summary small{font-size:.54rem}
+ #view-sensorial .sensor-mechanisms{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ #view-sensorial .sensor-panel>.eyebrow{margin:2px 0}
+ #auth-root:not([hidden]){padding:8px}
+ #auth-root .auth-card{max-width:100%;padding:12px}
+ #auth-root .guest-v2-header{gap:5px;padding-bottom:5px}
+ #auth-root .guest-v2-header h2{font-size:1.15rem;margin:2px 0}
+ #auth-root .guest-v2-header p{font-size:.72rem}
+ #auth-root .guest-v2-clock{width:auto;min-width:0;padding:5px 8px}
+ #auth-root #guest-v2-time{font-size:1rem}
+ #auth-root .guest-v2-session-info{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:5px 0;font-size:.72rem}
+ #auth-root .guest-v2-session-info>*{padding:5px}
+ #auth-root .guest-v2-console [data-guest-control],#auth-root .guest-v2-console [data-guest-demos]{padding:6px;margin-bottom:5px}
+ #auth-root .guest-v2-console h3{font-size:.85rem;margin:0 0 3px}
+ #auth-root .guest-v2-console select,#auth-root .guest-v2-console .auth-secondary{min-height:36px;padding:4px 7px;font-size:.75rem}
+ #auth-root .guest-v2-console .auth-secondary{width:auto;margin:4px 3px 0 0}
+ #auth-root .guest-v2-console [role=status]{font-size:.68rem;margin:3px 0}
+ #auth-root .admin-sidebar{max-height:none;padding:5px 7px}
+ #auth-root .admin-brand{padding:0;gap:5px}
+ #auth-root .admin-user{display:none}
+ #auth-root .admin-navigation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px 0;overflow:visible}
+ #auth-root .admin-nav-label{display:none}
+ #auth-root .admin-nav-item{padding:4px 2px;font-size:.63rem;min-width:0;white-space:normal;overflow-wrap:anywhere;justify-content:center;gap:2px}
+ #auth-root .admin-nav-item span{flex:0 0 auto;font-size:.7rem}
+ #auth-root .admin-logout{margin:0;padding:4px;font-size:.7rem}
+ #auth-root .admin-topbar{min-height:0;padding:4px 7px;font-size:.7rem}
+ #auth-root .admin-content{padding:6px}
+ #auth-root .admin-page-heading h1{font-size:1.1rem}
+}
+/* Landscape: use the width of the phone rather than stacking a preview above controls. */
+@media(max-width:1000px) and (max-height:550px) and (orientation:landscape){
+ .app-shell .header-main{grid-template-columns:minmax(0,.5fr) minmax(0,.7fr) minmax(0,1fr)}
+ .app-shell .vehicle-form{grid-column:3}
+ .app-shell #main-content{grid-template-columns:minmax(0,1fr) minmax(120px,.29fr);grid-template-rows:auto auto minmax(0,1fr)}
+ #main-content>#digital-twin{grid-column:2;grid-row:3;display:flex;flex-direction:column;gap:3px}
+ #main-content>#digital-twin .twin-layout{flex:1 1 0}
+ #main-content>[role=tabpanel]:not([hidden]){grid-column:1;grid-row:3}
+ #view-sensorial .sensor-grid{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)}
+ #view-sensorial .sensor-panel:first-child{display:block}
+ #view-control .control-grid:has(>.remote-controller){grid-template-columns:minmax(0,2fr) minmax(125px,1fr)}
+ #view-control .control-grid>.remote-controller{grid-column:1;grid-row:1;--pad-size:clamp(65px,calc(100cqh - 75px),145px)}
+ #view-control .control-grid>.demo-card{grid-column:2;grid-row:1}
+ #view-control .demo-controls,#view-control .demo-actions{grid-template-columns:minmax(0,1fr)}
+ #view-monitor .monitor-layout{grid-template-columns:minmax(95px,.5fr) minmax(0,1.5fr)}
+}

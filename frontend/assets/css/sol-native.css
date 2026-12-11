@@ -56,3 +56,40 @@
 :host .voice-stage p{margin:0;font-size:.72rem}
 :host #solPowerButton{min-height:36px;padding:5px 10px;font-size:.78rem}
 :host .workspace.row{align-items:start}
+
+@media(max-width:900px) and (orientation:portrait),(max-width:1000px) and (max-height:550px){
+ :host .intro{padding:4px 6px;margin:0 0 4px;gap:2px 5px}
+ :host .intro .eyebrow{font-size:.53rem}
+ :host .intro h2{font-size:.86rem}
+ :host .intro .muted{font-size:.61rem}
+ :host .workspace.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
+ :host .workspace.row>.panel{padding:5px;min-width:0;border-radius:8px}
+ :host .section-head{gap:3px;margin:0 0 3px}
+ :host .section-head h2{font-size:.75rem}
+ :host .section-head .eyebrow{font-size:.52rem}
+ :host .catalog-label{font-size:.55rem;padding:2px 4px}
+ :host .voice-stage{gap:3px;padding:2px 0}
+ :host .mic-rings{width:84px;height:84px}
+ :host .mic-button{width:66px;height:66px;gap:2px;padding:4px}
+ :host .mic-button svg{width:20px;height:20px}
+ :host .mic-button span{font-size:.6rem}
+ :host #waveform{height:20px}
+ :host .voice-stage p{font-size:.63rem;line-height:1.15}
+ :host #solPowerButton{font-size:.66rem;min-height:36px;padding:3px 5px}
+ :host .monitor-panel .latest-movement{padding:4px}
+ :host .monitor-panel .latest-heading{gap:3px;margin:3px 0}
+ :host .monitor-panel .latest-symbol{width:29px;height:29px;font-size:1rem}
+ :host .monitor-panel .latest-copy h3{font-size:.77rem}
+ :host .monitor-panel .latest-copy p{font-size:.58rem;line-height:1.15}
+ :host .monitor-panel .latest-dates{gap:3px;font-size:.58rem}
+ :host .monitor-panel .latest-dates strong{font-size:.62rem}
+ :host .monitor-panel .stop-zone{margin-top:4px;padding-top:4px}
+ :host .monitor-panel .stop-zone .stop-button{min-height:44px;font-size:.76rem;gap:4px;padding:4px}
+ :host .monitor-panel .stop-zone .stop-button small{font-size:.55rem}
+ :host .monitor-panel .stop-zone .muted{font-size:.57rem}
+ :host .proposal{margin-top:4px;padding:5px;font-size:.68rem}
+ :host .proposal p{margin:3px 0}
+ :host .proposal .command-name{font-size:.85rem}
+ :host .proposal .actions{margin-top:4px;gap:4px}
+ :host .proposal .actions button{font-size:.65rem;min-height:36px;padding:3px 5px}
+}
