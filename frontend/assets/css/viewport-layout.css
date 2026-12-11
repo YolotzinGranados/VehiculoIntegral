@@ -251,3 +251,63 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.app-shell *::-webkit-scrollbar,
  #view-cv .cv-grid{grid-template-columns:minmax(0,1fr)}
  #view-cv .cv-stage{width:min(100%,calc(clamp(100px,22dvh,180px) * 4 / 3))}
 }
+
+/* Sensorial: a compact, fixed-dashboard layout with primary controls always first. */
+#main-content>#view-sensorial:not([hidden]){container-type:inline-size;display:flex;flex-direction:column;gap:5px;padding:2px;scrollbar-width:none}
+#main-content>#view-sensorial>.section-heading{flex:0 0 auto;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;padding:5px 9px}
+#view-sensorial>.section-heading h2{font-size:clamp(1rem,1.5vw,1.25rem);line-height:1.15}
+#view-sensorial>.section-heading .eyebrow{margin:0;font-size:.59rem}
+#view-sensorial .sensor-local{font-size:.65rem}
+#view-sensorial .sensor-grid{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:6px;align-items:start}
+#view-sensorial .sensor-panel{padding:7px 8px;border-radius:10px;font-size:.72rem;line-height:1.2}
+#view-sensorial .sensor-panel .panel-heading{margin:0 0 4px;align-items:center;gap:4px}
+#view-sensorial .sensor-panel h3{font-size:.92rem;line-height:1.15}
+#view-sensorial .sensor-panel .eyebrow{font-size:.58rem;margin:0 0 3px}
+#view-sensorial .sensor-chip{font-size:.62rem;padding:3px 6px;overflow-wrap:anywhere}
+#view-sensorial .sensor-panel .btn{min-height:36px;padding:4px 6px;gap:3px;font-size:.7rem}
+#view-sensorial .sensor-panel .sensor-primary .btn{min-height:46px!important;font-size:.76rem}
+#view-sensorial .sensor-actions{gap:4px;margin:4px 0}
+#view-sensorial .sensor-setup{display:flex;flex-wrap:wrap}
+#view-sensorial .sensor-setup .btn{flex:1 1 80px;min-width:0}
+#view-sensorial .sensor-calibration{font-size:.67rem;margin:5px 0;gap:4px}
+#view-sensorial .sensor-consent{margin:4px 0;padding:4px 6px;gap:5px;font-size:.72rem}
+#view-sensorial .sensor-consent small{font-size:.63rem}
+#view-sensorial .sensor-hint{font-size:.64rem;line-height:1.2;margin:3px 0;overflow-wrap:anywhere}
+#view-sensorial .sensor-mode{margin:4px 0;gap:4px}
+#view-sensorial .sensor-command-stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 6px;text-align:left;place-items:center start;padding:5px 7px;min-height:0}
+#view-sensorial .sensor-command-stage>.eyebrow{grid-column:1/-1;margin:0}
+#view-sensorial .sensor-command-stage>.bi{font-size:1.15rem}
+#view-sensorial .sensor-command-stage>strong{font-size:.94rem}
+#view-sensorial .sensor-command-stage>small{grid-column:1/-1;font-size:.61rem;line-height:1.15}
+#view-sensorial .sensor-primary{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+#view-sensorial .sensor-mechanisms{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#view-sensorial .sensor-details{padding:4px 6px;margin:4px 0;font-size:.68rem;border-radius:7px}
+#view-sensorial .sensor-details summary{line-height:1.2;min-height:23px;display:list-item;align-content:center}
+#view-sensorial .sensor-details summary small{display:inline;font-size:.6rem;margin-left:3px}
+#view-sensorial .sensor-details p{font-size:.66rem;margin:4px 0 0}
+#view-sensorial .sensor-stage{margin:4px 0;padding:4px;gap:3px}
+#view-sensorial .sensor-target{width:66px;height:66px}
+#view-sensorial .sensor-phone{font-size:2.3rem}
+#view-sensorial .sensor-stage-label{font-size:.55rem}
+#view-sensorial .sensor-readings{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#view-sensorial .sensor-reading{padding:3px;font-size:.65rem}
+#view-sensorial .sensor-reading small{font-size:.58rem}
+#view-sensorial .sensor-reading strong{font-size:.7rem}
+#view-sensorial .sensor-trace{gap:3px;margin:4px 0}
+#view-sensorial .sensor-trace>div{padding:4px}
+#view-sensorial .sensor-trace dt{font-size:.64rem}
+#view-sensorial .sensor-trace dd{font-size:.67rem;margin:2px 0 0}
+@container(max-width:610px){
+ #view-sensorial .sensor-grid{grid-template-columns:minmax(0,1fr)}
+ #view-sensorial .sensor-panel:first-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px}
+ #view-sensorial .sensor-panel:first-child>.panel-heading,#view-sensorial .sensor-panel:first-child>.sensor-setup,#view-sensorial .sensor-panel:first-child>.sensor-calibration{grid-column:1/-1;margin:0}
+ #view-sensorial .sensor-panel:first-child>.sensor-details{margin:0}
+ #view-sensorial .sensor-panel:first-child>.sensor-details[open]{grid-column:1/-1}
+ #view-sensorial .sensor-panel .btn{min-height:40px}
+ #view-sensorial .sensor-panel .sensor-primary .btn{min-height:48px!important}
+}
+@media(max-height:650px){
+ #view-sensorial .sensor-panel{padding:5px 7px}
+ #view-sensorial .sensor-panel .panel-heading{margin-bottom:3px}
+ #view-sensorial .sensor-actions,#view-sensorial .sensor-details{margin-block:3px}
+}
