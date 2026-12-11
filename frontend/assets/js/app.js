@@ -52,13 +52,17 @@ async function openSolPanel() {
   const check = () => { if (!allowed()) throw new Error('Sesión SOL no disponible.'); };
   window.__CONTROL_SOL__ = Object.freeze({
     context: () => allowed() ? { vehicleId:selected, token:getAccessToken(), name:$('#vehicle-name').textContent,
-      ready:hasControlAccess() && !demoController.isActive(), demoActive:demoController.isActive(),
+      ready:hasControlAccess() && !demoController.isActive(),
+      powerReady:hasApiControlAccess() && Boolean(stopCommand) && !demoController.isActive() && !dispatcher.isBusy(),
+      stopReady:!switchingVehicle && vehicleActive && Boolean(stopCommand),
+      powerEnabled:manualControlEnabled, demoActive:demoController.isActive(),
       demoOrder:demoController.currentOrder, demoTotal:demoController.total } : null,
     async command(proposal) {
       check();
       const c = activeCatalog.find(c => c.id_comando === proposal.id_comando && c.nombre === proposal.nombre && c.codigo === proposal.codigo);
       if (!c) throw new Error('Comando no disponible.');
       if (c === stopCommand) return dispatcher.stop();
+      if (c.nombre === 'ENCENDIDO') return toggleControlPower(c);
       return dispatcher.send(c, {source:'sol'});
     },
     async startDemo(id) {
@@ -79,7 +83,7 @@ async function openSolPanel() {
     root.append(css, native, $('#sol-native-template').content.cloneNode(true));
   }
   try {
-    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-3').catch(error=>{solLoad=null;throw error;});
+    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-4').catch(error=>{solLoad=null;throw error;});
     await solLoad;
     if (allowed()) await window.__SOL_NATIVE_API__.connect();
   } catch (error) {
@@ -375,81 +379,26 @@ joystickView = new JoystickView({
   joystickController,
 });
 
+async function toggleControlPower(powerCommand) {
+  if (!powerCommand || powerCommand.nombre !== 'ENCENDIDO') throw new Error('ENCENDIDO no está disponible.');
+  if (!hasApiControlAccess() || !stopCommand) throw new Error('Verifica API, RDS, ESP8266 y el comando DETENER.');
+  if (dispatcher.isBusy() || manualControlActive() || demoController.isActive()) throw new Error('Control ocupado; detén la operación actual.');
+  const encender = !manualControlEnabled;
+  if (!encender) { neutralizeBoth(false); await dispatcher.stop(); }
+  const response = await dispatcher.send(powerCommand, {source:'power',allowWhenDisabled:true});
+  if (!response || response.ignored || response.duplicate || !Number.isInteger(response.clientes_notificados)) throw new Error('El servidor no confirmó el comando de encendido.');
+  manualControlEnabled = encender;
+  updateControlAvailability();
+  notifications.show(encender?'Vehículo encendido':'Vehículo apagado','El servidor aceptó ENCENDIDO; sin confirmación física.','success');
+  return response;
+}
 controlsView = new ControlsView({
   dispatcher,
 
   onToggleControl: async (powerCommand) => {
-
-  if (!powerCommand) {
-    notifications.show(
-      'Comando no disponible',
-      'No se encontró ENCENDIDO en el catálogo.',
-      'error'
-    );
-    return;
-  }
-
-  if (!hasApiControlAccess()) {
-    notifications.show(
-      'Sin conexión',
-      'Verifica que la API, RDS y el vehículo estén disponibles.',
-      'error'
-    );
-    return;
-  }
-
-  if (dispatcher.isBusy() || manualControlActive()) {
-    notifications.show(
-      'Control ocupado',
-      'Suelta las palancas y espera a que termine la orden.',
-      'warning'
-    );
-    return;
-  }
-
-  const encender = !manualControlEnabled;
-
-  try {
-
-    // Si se va a apagar, primero detener los movimientos.
-    if (!encender) {
-      neutralizeBoth(false);
-      await dispatcher.stop();
-    }
-
-    notifications.show(
-      encender ? 'Encendiendo vehículo' : 'Apagando vehículo',
-      'Enviando comando ENCENDIDO al servidor.',
-      'warning'
-    );
-
-    const response = await dispatcher.send(powerCommand, {
-      source: 'power',
-      allowWhenDisabled: true,
-    });
-
-    if (response?.ignored) {
-      throw new Error('El servidor no procesó el comando.');
-    }
-
-    // Actualizar el estado después de recibir respuesta.
-    manualControlEnabled = encender;
-
-    updateControlAvailability();
-
-    notifications.show(
-      encender ? 'Vehículo encendido' : 'Vehículo apagado',
-      'El servidor aceptó el comando ENCENDIDO.',
-      'success'
-    );
-
-  } catch (error) {
-
-    showError('No se pudo cambiar el estado del vehículo', error);
-
-    updateControlAvailability();
-  }
-},
+    try { await toggleControlPower(powerCommand); }
+    catch (error) { showError('No se pudo cambiar el estado del vehículo', error); updateControlAvailability(); }
+  },
 
   onCommand: async (command, button) => {
     controlsView.setButtonState(button, 'sending');

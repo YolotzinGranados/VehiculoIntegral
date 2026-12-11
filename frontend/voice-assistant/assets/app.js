@@ -643,12 +643,23 @@ async function releaseToken(accessToken, sessionId = guestSessionId) {
 function voiceAvailable() {
   return voiceSession && !!token && (customerMode ? customerContext()?.token === token : socket?.readyState === WebSocket.OPEN);
 }
+function customerCanExecute(name, context = customerContext()) {
+  if (!context) return false;
+  if (name === "ENCENDIDO") return context.powerReady === true;
+  if (name === "DETENER" || name === "DETENER_TODO") return context.stopReady === true;
+  return context.ready === true;
+}
 function refreshVoiceControls() {
   $("recordButton").disabled = !voiceAvailable();
-  $("confirmButton").hidden = !(proposalExecutable && ready);
-  $("confirmButton").disabled = !voiceAvailable() || busy || !!pendingTest || !proposal || !proposalExecutable || !ready;
+  const canExecute = customerMode ? customerCanExecute(proposal?.comando) : ready;
+  $("confirmButton").hidden = customerMode ? !proposal : !(proposalExecutable && ready);
+  $("confirmButton").disabled = !voiceAvailable() || busy || !!pendingTest || !proposal || !proposalExecutable || !canExecute;
   $("confirmButton").textContent = "Confirmar y ejecutar";
-  $("rejectButton").textContent = proposalExecutable && ready ? "Descartar" : "Cerrar propuesta";
+  $("rejectButton").textContent = proposalExecutable && canExecute ? "Descartar" : "Cerrar propuesta";
+  if(customerMode && $("controlPowerState")) {
+    const ctx = customerContext();
+    $("controlPowerState").textContent = !ctx ? "Sin sesión" : ctx.powerEnabled ? "Control habilitado" : "Control apagado · di «alternar encendido» y confirma";
+  }
 }
 function revokeVoiceSession() {
   stopSol();
@@ -667,8 +678,8 @@ function revokeVoiceSession() {
 }
 function controlsEnabled(value) {
   ready = value;
-  $("stopButton").disabled = !value || !stopCommand;
-  if (!value) { proposalExecutable = false; deviceEpoch++; }
+  refreshStopControl();
+  if (!value && !customerMode) { proposalExecutable = false; deviceEpoch++; }
   refreshVoiceControls();
 }
 function connectPersistentSol(session) {
@@ -748,6 +759,7 @@ async function startCustomerSession(){
       const state=customerContext();
       if(!state||state.token!==token||state.vehicleId!==VEHICLE_ID){disconnectCustomer();return;}
       if(state.ready!==ready)controlsEnabled(state.ready);
+      refreshVoiceControls(); refreshStopControl();
       if(demoPreview&&state.demoActive){demoNode("demoStatus").textContent="DEMO en ejecución";demoNode("demoProgress").textContent=state.demoOrder+" / "+state.demoTotal;}
     },250);
   }catch(error){disconnectCustomer();status("No se pudo conectar SOL",error.message);}
@@ -899,13 +911,28 @@ $("disconnectButton").addEventListener("click", () => {
   if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000, "Sesión cerrada por el usuario");
 });
 function refreshStopControl() {
-  $("stopButton").disabled = !ready || !stopCommand;
+  $("stopButton").disabled = !(customerMode ? customerCanExecute("DETENER") : ready) || !stopCommand;
 }
 async function sendCommand(command, isStop = false) {
-  if (guestSessionId || !token || !ready || (!isStop && busy)) return;
-  if (!isStop) { busy = true; controlsEnabled(true); }
+  if (guestSessionId || !token || !(customerMode ? customerCanExecute(command.nombre) : ready) || (!isStop && busy)) {
+    if(customerMode) status("Orden bloqueada","Verifica el encendido, la conexión y los permisos del vehículo.");
+    return;
+  }
+  if (!isStop) { busy = true; refreshVoiceControls(); }
   try {
-    if(customerMode){await customerBridge.command(command);void loadRdsHistory();void refreshCustomerLatest();status("Orden solicitada por CONTROL","Sin confirmación física individual.");return;}
+    if(customerMode){
+      const result=await customerBridge.command(command);
+      if(result?.ignored || result?.duplicate) throw Error("Orden no enviada; existe otra operación pendiente.");
+      void loadRdsHistory();void refreshCustomerLatest();
+      if(Number.isInteger(result?.clientes_notificados)){
+        status("Orden aceptada por API", "Clientes WSS notificados: "+result.clientes_notificados+". Sin confirmación física.");
+        $("recordStatus").textContent="API aceptó "+command.nombre+" · clientes WSS: "+result.clientes_notificados;
+      }else{
+        status("Solicitud procesada por CONTROL","Sin confirmación de envío individual a la ESP.");
+        $("recordStatus").textContent="Solicitud procesada; consulta el estado del vehículo.";
+      }
+      return;
+    }
     const result = await api(`/invitado/vehiculos/${VEHICLE_ID}/movimientos`, {
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({id_comando:command.id_comando})
@@ -919,6 +946,7 @@ async function sendCommand(command, isStop = false) {
     }
   } catch (e) {
     status("No se pudo enviar la orden", e.message);
+    if(customerMode)$("recordStatus").textContent=e.message;
   } finally {
     if (!isStop) { busy = false; controlsEnabled(ready); refreshStopControl(); }
   }
@@ -943,6 +971,7 @@ async function submitAudio(blob, duration, recordingToken, clipEpoch) {
   proposal = null;
   showProposal(false);
   const physicallyReadyAtSubmission = ready;
+  const customerAtSubmission = customerMode ? customerContext() : null;
   const epochAtSubmission = deviceEpoch;
   refreshVoiceControls();
   $("recordStatus").textContent = "Interpretando audio…";
@@ -985,7 +1014,9 @@ async function submitAudio(blob, duration, recordingToken, clipEpoch) {
       return;
     }
     proposal = result;
-    proposalExecutable = physicallyReadyAtSubmission && ready && deviceEpoch === epochAtSubmission;
+    proposalExecutable = customerMode
+      ? customerCanExecute(result.comando, customerAtSubmission) && customerCanExecute(result.comando) && deviceEpoch === epochAtSubmission
+      : physicallyReadyAtSubmission && ready && deviceEpoch === epochAtSubmission;
     $("transcript").textContent = result.transcripcion;
     $("proposalCommand").textContent = result.comando;
     $("proposalCode").textContent = result.codigo ?? "No disponible";
@@ -995,7 +1026,7 @@ async function submitAudio(blob, duration, recordingToken, clipEpoch) {
     showProposal(true);
     // Cada interpretación válida emite exactamente una prueba; nunca llama a sendCommand.
     // La propuesta física sigue separada y solo se habilita con placa y confirmación.
-    if(customerMode)$("recordStatus").textContent="Propuesta lista; confirma para ejecutar.";
+    if(customerMode)$("recordStatus").textContent=proposalExecutable?"Propuesta lista; confirma para ejecutar.":"Orden bloqueada: verifica el encendido y la conexión, después repite la instrucción.";
     else sendAutomaticPreview(result, recordingToken);
     refreshVoiceControls();
   } catch (e) {
@@ -1042,7 +1073,10 @@ function sendAutomaticPreview(result, expectedToken) {
   }
 }
 $("confirmButton").addEventListener("click", async () => {
-  if (!proposal || !voiceAvailable() || !proposalExecutable || !ready || busy || pendingTest || document.hidden) return;
+  if (!proposal || !voiceAvailable() || !proposalExecutable || !(customerMode?customerCanExecute(proposal.comando):ready) || busy || pendingTest || document.hidden) {
+    if(customerMode)status("Orden bloqueada","Repite la instrucción cuando el control esté disponible.");
+    return;
+  }
   const command = commands.find(c => c.id_comando === proposal.id_comando);
   if (!command) return status("Comando vencido", "Actualiza la sesión y el catálogo.");
   showProposal(false);
