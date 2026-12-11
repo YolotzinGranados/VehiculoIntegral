@@ -276,3 +276,12 @@ button[hidden] {
     width: min(62vw, 235px);
   }
 }
+
+/* Elementos flex/grid no deben imponer su tamaño intrínseco al viewport. */
+.header-main > *, .control-grid > *, .vehicle-fields > *, .connectivity-panel > * { min-width:0; }
+.vehicle-fields select { width:100%; max-width:100%; }
+@media(max-width:480px) {
+  .app-container { width:calc(100% - 24px); }
+  .section-heading,.panel-heading { flex-wrap:wrap; }
+  .footer-content { overflow-wrap:anywhere; }
+}
