@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     db_port: int = 3306
     db_user: str
     db_password: SecretStr
-    db_name: str = "vehiculo_iot"
+    db_name: str = "vehiculo_iot_v2"
     db_pool_size: int = 10
     db_connect_timeout: int = 10
 
