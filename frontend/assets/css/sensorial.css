@@ -43,3 +43,5 @@
 #view-sensorial .sensor-relative{font-variant-numeric:tabular-nums;color:#edf4f8}#sen-operation{color:#fec70a}
 
 #view-sensorial .sensor-mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:1rem}#view-sensorial .sensor-mode button[aria-pressed=true]{background:#fec70a;color:#101923;border-color:#fec70a}#view-sensorial .sensor-mode button[aria-pressed=false]{background:#101923;color:#fec70a;border:1px solid #fec70a}
+
+#view-sensorial .sensor-history{border-top:1px solid #30404b;padding-top:1rem;margin:1rem 0}#view-sensorial .sensor-history-scroll{overflow:auto;max-height:360px;margin-top:.75rem}#view-sensorial .sensor-history-scroll table{min-width:520px;width:100%}#view-sensorial .sensor-history-scroll th,#view-sensorial .sensor-history-scroll td{padding:.65rem;text-align:left;border-bottom:1px solid #30404b}#view-sensorial .sensor-history-scroll thead{position:sticky;top:0;background:#101923}
