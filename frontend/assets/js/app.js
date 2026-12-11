@@ -119,7 +119,7 @@ function bindViews() {
       ).hidden = i !== index;
     });
 
-    if (index === 1) {
+    if (index === 1 || index === 3) {
       monitorView.refresh();
     }
     if (index === 2) openSolPanel();
@@ -147,6 +147,7 @@ function bindViews() {
     });
   });
 
+  $('#cv-history-refresh').addEventListener('click', () => monitorView.refresh());
   $('#monitor-refresh').addEventListener(
     'click',
     () => monitorView.refresh()

@@ -183,6 +183,23 @@ export class MonitorView {
     }
 
     setText($('#monitor-count'), `${rows.length} / 10`);
+    const cvBody = $('#cv-history');
+    if (cvBody) {
+      const fragment = document.createDocumentFragment();
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        for (const value of [row.comando || 'Comando eliminado', row.codigo ?? '—', row.origen ?? '—', ...dateParts(row.fecha_hora)]) {
+          const td = document.createElement('td'); td.textContent = String(value); tr.append(td);
+        }
+        fragment.append(tr);
+      }
+      if (!rows.length) {
+        const tr = document.createElement('tr'), td = document.createElement('td');
+        td.colSpan = 5; td.textContent = 'Sin movimientos registrados.'; tr.append(td); fragment.append(tr);
+      }
+      cvBody.replaceChildren(fragment);
+      setText($('#cv-history-count'), `${rows.length} / 10`);
+    }
   }
 
   handleEvent(message) {
@@ -267,6 +284,7 @@ export class MonitorView {
     }
 
     const [state, history] = results;
+    let cvHistoryOk = false;
     let failed = false;
 
     if (
@@ -291,6 +309,7 @@ export class MonitorView {
         this.renderHistory(
           normalizeHistory(history.value, id)
         );
+        cvHistoryOk = true;
       } else {
         this.pending = true;
       }
@@ -305,6 +324,7 @@ export class MonitorView {
         : `Vehículo ${id} · Actualizado a las ${new Date().toLocaleTimeString('es-MX')} · Consulta completada.`
     );
 
+    if ($('#cv-history-feedback')) setText($('#cv-history-feedback'), cvHistoryOk ? 'Vehículo '+id+' · RDS actualizado a las '+new Date().toLocaleTimeString('es-MX') : 'Historial pendiente o no disponible; los registros visibles pueden estar desactualizados.');
     this.busy = false;
     $('#view-monitor').setAttribute('aria-busy', 'false');
 

@@ -60,6 +60,9 @@ if($('video')){
     if(!bridge||document.getElementById('view-cv').hidden)return;
     const c=bridge.context(),label=s=>s==='online'?'Conectado':s==='checking'?'Verificando':s==='offline'?'Desconectado':'Sin verificar';
     say('links','API: '+label(c.api)+' · RDS: '+label(c.rds)+' · WSS: '+label(c.ws)+' · ESP8266: '+(c.esp?'Lista':'No lista')+' · Catálogo: '+c.catalog);
+    $('power').textContent=c.power?'Vehículo encendido':'Encender vehículo';
+    say('power-state',c.power?'Control encendido en esta sesión · '+(c.esp?'ESP8266 lista':'ESP8266 no lista'):'Control no habilitado en esta sesión');
+    $('power-state').dataset.enabled=String(c.power);
     $('power').disabled=powerPending||c.power||c.busy||!c.esp||c.rds!=='online'||c.ws!=='online'||cvEngaged();
     $('arm').disabled=!armed&&!canArm();$('arm').textContent=armed?'Deshabilitar gestos':'Habilitar gestos';
     if(armed&&!c.ready)void disarm('Conexión o autorización perdida');
