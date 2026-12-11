@@ -24,3 +24,6 @@ Marcadores instanciados que recorren una cápsula sobre cada oruga V6, con despl
 
 ## Fase 2.4 — plataforma DEMO
 Giro local de la torreta sobre Z de SCAD, con brazos fijos. SHA-256 obligatorio del GLB V6 ensayado. Velocidad ilustrativa 30 grados/s, máximo un segundo por orden, mismo STOP y exclusión mutua que desplazamiento. Barrido de 73 posiciones, 44 pares por posición, sin contactos superficiales ni suelo en las muestras; interfaz torreta/chasis excluida, sin garantía continua ni calibración física. Scripts y reporte en tools/twin-validation (Python, numpy, trimesh). No se habilitan los brazos ni REAL. GLB aún no publicado.
+
+## Fase 2.5 — barrido inicial del brazo
+Ejecutado sobre V6 SHA-256 indicado en tools/twin-validation/barrido-brazo.json. 21 poses de -10 a +10 grados respecto de la inicial, 77 pares por pose, yaw cero, stick y bucket relativos fijos. Todas las poses presentan contactos superficiales vástago principal/torreta (31 pares de triángulos en pose inicial). Sin contactos con suelo. No habilitar movimiento del brazo hasta corregir geometría y repetir pruebas. No se modifica el visor ni el control físico en este commit.

@@ -1,0 +1,194 @@
+{
+  "model_sha256": "1c76a87f0d502e6e1a146212fb769c4ade49de8e7fc651d3106e179418039dba",
+  "pivot_m": [
+    0.01631702327199127,
+    0,
+    0.025948275862068965
+  ],
+  "base_anchor_m": [
+    0.006526809308796509,
+    -0.00603448275862069,
+    0.02413793103448276
+  ],
+  "moving_anchor_initial_m": [
+    0.02065330299872555,
+    -0.00603448275862069,
+    0.03337149811837994
+  ],
+  "pairs": 77,
+  "rows": [
+    {
+      "delta_deg": -10,
+      "piston_length_mm": 17.482327,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 43
+      }
+    },
+    {
+      "delta_deg": -9,
+      "piston_length_mm": 17.427622,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 41
+      }
+    },
+    {
+      "delta_deg": -8,
+      "piston_length_mm": 17.371599,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 38
+      }
+    },
+    {
+      "delta_deg": -7,
+      "piston_length_mm": 17.314262,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 38
+      }
+    },
+    {
+      "delta_deg": -6,
+      "piston_length_mm": 17.255616,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 34
+      }
+    },
+    {
+      "delta_deg": -5,
+      "piston_length_mm": 17.195666,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 36
+      }
+    },
+    {
+      "delta_deg": -4,
+      "piston_length_mm": 17.134415,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 34
+      }
+    },
+    {
+      "delta_deg": -3,
+      "piston_length_mm": 17.071869,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 34
+      }
+    },
+    {
+      "delta_deg": -2,
+      "piston_length_mm": 17.008033,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 31
+      }
+    },
+    {
+      "delta_deg": -1,
+      "piston_length_mm": 16.942912,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 34
+      }
+    },
+    {
+      "delta_deg": 0,
+      "piston_length_mm": 16.87651,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 31
+      }
+    },
+    {
+      "delta_deg": 1,
+      "piston_length_mm": 16.808833,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 31
+      }
+    },
+    {
+      "delta_deg": 2,
+      "piston_length_mm": 16.739886,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 31
+      }
+    },
+    {
+      "delta_deg": 3,
+      "piston_length_mm": 16.669675,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 31
+      }
+    },
+    {
+      "delta_deg": 4,
+      "piston_length_mm": 16.598204,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 35
+      }
+    },
+    {
+      "delta_deg": 5,
+      "piston_length_mm": 16.525481,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 37
+      }
+    },
+    {
+      "delta_deg": 6,
+      "piston_length_mm": 16.451509,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 41
+      }
+    },
+    {
+      "delta_deg": 7,
+      "piston_length_mm": 16.376296,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 41
+      }
+    },
+    {
+      "delta_deg": 8,
+      "piston_length_mm": 16.299846,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 37
+      }
+    },
+    {
+      "delta_deg": 9,
+      "piston_length_mm": 16.222167,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 24
+      }
+    },
+    {
+      "delta_deg": 10,
+      "piston_length_mm": 16.143263,
+      "ground": [],
+      "contacts": {
+        "piston_boom_vastago/torreta": 26
+      }
+    }
+  ],
+  "limitations": [
+    "Only boom relative yaw zero, stick and bucket fixed",
+    "Surface intersections only, intentional joints excluded",
+    "No continuous collision or physical stroke validation"
+  ]
+}
