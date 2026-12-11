@@ -30,6 +30,9 @@ class WebSocketManager:
         # Serializa la admisión de movimientos manuales y el inicio de DEMOS.
         self.command_admission = asyncio.Lock()
         self._control_owner = None
+        self._control_socket = None
+        self._sessions = {}
+        self.control_power = False
 
     @property
     def vehiculo_activo(self) -> Optional[int]:
@@ -56,7 +59,7 @@ class WebSocketManager:
         with self._reservation_lock:
             self._guest_reservation_until = 0.0
 
-    def registrar(self, id_vehiculo: int, websocket: WebSocket, guest: bool = False, owner=None) -> bool:
+    def registrar(self, id_vehiculo: int, websocket: WebSocket, guest: bool = False, owner=None, session=None) -> bool:
         """Registra un navegador autorizado; el lock impide competir con el lease invitado."""
         with self._reservation_lock:
             self._purge_guest_reservation()
@@ -64,10 +67,17 @@ class WebSocketManager:
                 return False
             if guest and (not self._guest_reservation_until or self._guest_client is not None):
                 return False
-            if self.total_clientes_globales() > 0:
+            existing = self.total_clientes_globales()
+            if existing and (guest or owner is None or self._control_owner != (id_vehiculo, owner)):
+                return False
+            # A JWT is bound to one browser connection. Independent logins get different JTIs.
+            if session is not None and session in self._sessions.values():
                 return False
             self._clientes[id_vehiculo].add(websocket)
+            self._sessions[websocket] = session
             self._control_owner = (id_vehiculo, owner)
+            if not existing:
+                self._control_socket = websocket
             if guest:
                 self._guest_client = websocket
         logger.info("WS navegador conectado al vehículo %s (%s clientes)",
@@ -81,14 +91,45 @@ class WebSocketManager:
                 clientes.discard(websocket)
                 if not clientes:
                     del self._clientes[id_vehiculo]
+            self._sessions.pop(websocket, None)
+            if self._control_socket is websocket:
+                self._control_socket = None
             if self._guest_client is websocket:
                 self._guest_client = None
             if self.total_clientes_globales() == 0:
                 self._control_owner = None
 
-    def control_autorizado(self, id_vehiculo: int, owner) -> bool:
+    def control_autorizado(self, id_vehiculo: int, owner, session=None) -> bool:
         with self._reservation_lock:
-            return owner is not None and self._control_owner == (id_vehiculo, owner)
+            return (owner is not None and self._control_owner == (id_vehiculo, owner)
+                    and self._control_socket is not None
+                    and self._sessions.get(self._control_socket) == session)
+
+    def es_controlador(self, websocket) -> bool:
+        return self._control_socket is websocket
+
+    def miembro(self, id_vehiculo, websocket) -> bool:
+        return websocket in self._clientes.get(id_vehiculo, ())
+
+    def asignar_control(self, id_vehiculo, websocket) -> bool:
+        if not self.miembro(id_vehiculo, websocket):
+            return False
+        self._control_socket = websocket
+        return True
+
+    async def notificar_roles(self, id_vehiculo):
+        for ws in list(self._clientes.get(id_vehiculo, ())):
+            await self._enviar_seguro(ws, {
+                "tipo": "rol_control", "id_vehiculo": id_vehiculo,
+                "control": self.es_controlador(ws),
+                "encendido": self.control_power if self.es_controlador(ws) else False,
+            })
+
+    async def informar_dispositivo(self, id_vehiculo, websocket):
+        tipo = ("dispositivo_listo" if self.listo_para_vehiculo(id_vehiculo)
+                else "dispositivo_configurando" if self._dispositivo is not None
+                else "dispositivo_offline")
+        return await self._enviar_seguro(websocket, {"tipo": tipo, "id_vehiculo": id_vehiculo})
 
     def total_clientes(self, id_vehiculo: int) -> int:
         return len(self._clientes.get(id_vehiculo, ()))
@@ -113,7 +154,14 @@ class WebSocketManager:
         )
         for ws, ok in zip(clientes, resultados):
             if not ok:
-                self.desconectar(id_vehiculo, ws)
+                # Router finaliza el controlador bajo command_admission y solicita STOP.
+                # Un observador fallido no afecta al controlador.
+                if not self.es_controlador(ws):
+                    self.desconectar(id_vehiculo, ws)
+                try:
+                    await asyncio.wait_for(ws.close(code=1011), TIMEOUT_ENVIO)
+                except Exception:
+                    pass
         return sum(resultados)
 
     async def registrar_dispositivo(self, websocket: WebSocket) -> None:
@@ -175,6 +223,8 @@ class WebSocketManager:
                 "nuevo_id_vehiculo": id_vehiculo,
             })
 
+        if id_anterior != id_vehiculo:
+            self.control_power = False
         self._vehiculo_activo = id_vehiculo
         self._dispositivo_listo = False
         mensaje = {

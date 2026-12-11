@@ -62,7 +62,7 @@ async def ejecutar_movimiento(
     owner = getattr(identidad, "id_usuario", None)
     async with manager.command_admission:
         await run_in_threadpool(require_no_guest_reservation, request.app.state.db)
-        if not manager.control_autorizado(id_vehiculo, owner):
+        if not manager.control_autorizado(id_vehiculo, owner, getattr(identidad, 'session_id', None)):
             raise ConflictError("Conecta tu sesión de control antes de enviar órdenes")
         if request.app.state.guest_control.is_active():
             raise ConflictError("La placa está reservada por el asistente")
@@ -73,11 +73,13 @@ async def ejecutar_movimiento(
         resultado = await run_in_threadpool(
             servicio.ejecutar, id_vehiculo, datos.id_comando, datos.origen)
         # Una desconexión durante el acceso a RDS invalida el envío físico.
-        if not manager.control_autorizado(id_vehiculo, owner) or not manager.listo_para_vehiculo(id_vehiculo):
+        if not manager.control_autorizado(id_vehiculo, owner, getattr(identidad, 'session_id', None)) or not manager.listo_para_vehiculo(id_vehiculo):
             raise ConflictError("La sesión cambió durante la operación; movimiento no enviado")
         entrega = await manager.enviar_movimiento_real(id_vehiculo, ev.evento(
             ev.MOVIMIENTO, id_vehiculo, comando=resultado["comando"], codigo=resultado["codigo"],
             id_comando=resultado["id_comando"], origen=resultado["origen"]))
         if not entrega["evento_enviado_dispositivo"]:
             raise ConflictError("RDS registró la orden, pero no se pudo enviar al ESP8266. No reintentar automáticamente.")
+        if resultado["comando"].strip().upper() == "ENCENDIDO":
+            manager.control_power = not manager.control_power
         return {**resultado, **entrega}

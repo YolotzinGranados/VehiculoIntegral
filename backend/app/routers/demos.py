@@ -196,7 +196,7 @@ async def iniciar_demo(
     preparacion = await run_in_threadpool(servicio.preparar_ejecucion, id_vehiculo, id_demo)
     async with manager.command_admission:
         await run_in_threadpool(require_no_guest_reservation, request.app.state.db)
-        if not manager.control_autorizado(id_vehiculo, getattr(control, "id_usuario", None)):
+        if not manager.control_autorizado(id_vehiculo, getattr(control, "id_usuario", None), getattr(control, "session_id", None)):
             raise ConflictError("Conecta tu sesión de control antes de iniciar una DEMO")
         if request.app.state.guest_control.is_active() or not manager.listo_para_vehiculo(id_vehiculo):
             raise ConflictError("La placa ya no está disponible")
@@ -222,6 +222,10 @@ async def iniciar_demo(
     ),
     responses={**AUTH, **NO_ENCONTRADO, **BD},
 )
-async def cancelar_demo(id_vehiculo: IdVehiculo, runner: DemoRunner = Depends(get_demo_runner)):
-    ejecucion = await runner.cancelar(id_vehiculo)
+async def cancelar_demo(id_vehiculo: IdVehiculo, runner: DemoRunner = Depends(get_demo_runner),
+                        control=Depends(requiere_control), manager=Depends(get_ws_manager)):
+    async with manager.command_admission:
+        if not manager.control_autorizado(id_vehiculo, getattr(control, "id_usuario", None), getattr(control, "session_id", None)):
+            raise ConflictError("Este dispositivo está en modo monitoreo")
+        ejecucion = await runner.cancelar(id_vehiculo)
     return {"mensaje": "DEMO cancelada", "id": ejecucion.id_demo}

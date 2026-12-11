@@ -18,6 +18,7 @@ class Principal:
     id_usuario: int
     email: str
     roles: tuple[str, ...]
+    session_id: str | None = None
 
 
 def principal_from_token(token: str, db) -> Principal:
@@ -44,6 +45,7 @@ def principal_from_token(token: str, db) -> Principal:
         id_usuario=user["id_usuario"],
         email=user["email"],
         roles=tuple(user["roles"]),
+        session_id=claims.get("jti"),
     )
 
 

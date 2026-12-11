@@ -18,7 +18,8 @@ from starlette.websockets import WebSocketState
 from app.core.auth import principal_from_token
 from app.core.auth_crypto import decode_access_token
 from app.core.config import FRONTEND_ALLOWED_ORIGINS, get_settings
-from app.core.dependencies import crear_estado_service
+from app.core.dependencies import crear_estado_service, crear_vehiculo_service, get_movimiento_service
+from app.repositories.comando_repository import ComandoRepository
 from app.core.exceptions import AppError, ForbiddenError, NotFoundError, UnauthorizedError
 from app.repositories.auth_repository import AuthRepository
 from app.websocket import eventos as ev
@@ -110,16 +111,20 @@ async def websocket_vehiculo(websocket: WebSocket, id_vehiculo: int):
         if app.state.guest_control.is_active():
             raise ForbiddenError("La placa está reservada por una sesión temporal del asistente")
 
-        if app.state.demo_runner.tiene_activas:
-            raise ForbiddenError("Hay una DEMO en ejecución")
-        if not manager.registrar(id_vehiculo, websocket, owner=principal.id_usuario):
-            raise ForbiddenError("La placa está reservada por una sesión temporal del asistente")
-        registered = True
-
-        # La conexión del navegador ocurre al pulsar "Conectar". Después de
-        # validar permisos, este ID pasa a ser el vehículo activo de la única placa.
-        await manager.seleccionar_vehiculo(id_vehiculo)
-        await websocket.send_json(ev.evento_estado_inicial(estado))
+        async with manager.command_admission:
+            if app.state.demo_runner.tiene_activas and manager.total_clientes(id_vehiculo) == 0:
+                raise ForbiddenError("Hay una DEMO en ejecución")
+            if not manager.registrar(id_vehiculo, websocket, owner=principal.id_usuario,
+                                     session=principal.session_id):
+                raise ForbiddenError("El vehículo está reservado por otra cuenta o sesión")
+            registered = True
+            # A second browser must never reconfigure the physical plate.
+            if manager.total_clientes(id_vehiculo) == 1:
+                await manager.seleccionar_vehiculo(id_vehiculo)
+            else:
+                await manager.informar_dispositivo(id_vehiculo, websocket)
+            await websocket.send_json(ev.evento_estado_inicial(estado))
+            await manager.notificar_roles(id_vehiculo)
 
         # La sesión WSS no sobrevive a la expiración del access token.
         while True:
@@ -146,6 +151,27 @@ async def websocket_vehiculo(websocket: WebSocket, id_vehiculo: int):
                     CODIGO_NO_AUTENTICADO,
                 )
                 break
+
+            if texto.strip().lower() == "tomar_control":
+                async with manager.command_admission:
+                    try:
+                        await run_in_threadpool(require_no_guest_reservation, app.state.db)
+                        if app.state.guest_control.is_active() or app.state.demo_runner.tiene_activas:
+                            raise ForbiddenError("Cancela la DEMO o espera la sesión temporal")
+                        if not manager.miembro(id_vehiculo, websocket) or not manager.listo_para_vehiculo(id_vehiculo):
+                            raise ForbiddenError("El ESP8266 no está listo")
+                        autorizado = await run_in_threadpool(
+                            permisos.can_access_vehicle, principal.id_usuario, principal.roles, id_vehiculo)
+                        if not autorizado:
+                            raise ForbiddenError("La asignación del vehículo ya no está activa")
+                        if not manager.es_controlador(websocket):
+                            if not await _parada_transferencia(app, manager, id_vehiculo):
+                                raise ForbiddenError("No se pudo enviar DETENER; control no transferido")
+                            manager.asignar_control(id_vehiculo, websocket)
+                        await manager.notificar_roles(id_vehiculo)
+                    except AppError as exc:
+                        await websocket.send_json(ev.evento(ev.ERROR, id_vehiculo, mensaje=exc.mensaje))
+                continue
 
             if texto.strip().lower() == "ping":
                 if "guest" in principal.roles:
@@ -198,7 +224,36 @@ async def websocket_vehiculo(websocket: WebSocket, id_vehiculo: int):
             await websocket.close(code=CODIGO_ERROR_INTERNO)
     finally:
         if registered:
-            manager.desconectar(id_vehiculo, websocket)
+            async with manager.command_admission:
+                controller = manager.es_controlador(websocket)
+                manager.desconectar(id_vehiculo, websocket)
+                if controller:
+                    try:
+                        if app.state.demo_runner.activa(id_vehiculo):
+                            await app.state.demo_runner.cancelar(id_vehiculo)
+                        else:
+                            await _parada_transferencia(app, manager, id_vehiculo)
+                    except Exception:
+                        logger.exception("No se pudo solicitar parada al cerrar el controlador")
+                    await manager.notificar_roles(id_vehiculo)
+
+
+async def _parada_transferencia(app, manager, id_vehiculo):
+    """Use the actual assigned STOP; never infer a firmware code."""
+    if not manager.listo_para_vehiculo(id_vehiculo):
+        return False
+    repo = ComandoRepository(app.state.executor)
+    catalogo = await run_in_threadpool(repo.listar_por_vehiculo, id_vehiculo)
+    stops = [c for c in catalogo if c["activo"] and c["nombre"].strip().upper() == "DETENER"]
+    if len(stops) != 1:
+        return False
+    db, sp = app.state.db, app.state.executor
+    servicio = get_movimiento_service(db, sp, crear_vehiculo_service(db, sp))
+    resultado = await run_in_threadpool(servicio.ejecutar, id_vehiculo, stops[0]["id_comando"], "SEGURIDAD")
+    entrega = await manager.enviar_movimiento_real(id_vehiculo, ev.evento(
+        ev.MOVIMIENTO, id_vehiculo, comando=resultado["comando"], codigo=resultado["codigo"],
+        id_comando=resultado["id_comando"], origen=resultado["origen"]))
+    return entrega["evento_enviado_dispositivo"]
 
 
 @router.websocket("/ws/esp8266")

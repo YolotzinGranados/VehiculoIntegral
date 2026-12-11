@@ -57,7 +57,7 @@ async function openSolPanel() {
     context: () => allowed() ? { vehicleId:selected, token:getAccessToken(), name:$('#vehicle-name').textContent,
       ready:hasControlAccess() && !demoController.isActive() && !manualControlActive(),
       powerReady:hasApiControlAccess() && Boolean(stopCommand) && !demoController.isActive() && !dispatcher.isBusy(),
-      stopReady:!switchingVehicle && vehicleActive && Boolean(stopCommand),
+      stopReady:ownsPhysicalControl && !switchingVehicle && vehicleActive && Boolean(stopCommand),
       powerEnabled:manualControlEnabled, demoActive:demoController.isActive(),
       apiReady, rdsReady, espReady:espReadyForVehicle, vehicleActive,
       powerAvailable:activeCatalog.some(c=>c.nombre==='ENCENDIDO'), stopAvailable:Boolean(stopCommand),
@@ -180,6 +180,8 @@ let espReadyForVehicle = false;
 let directionCommands = {};
 let stopCommand = null;
 let manualControlEnabled = false;
+let ownsPhysicalControl = false;
+function renderControlRole(){const button=$('#take-control');if(button){button.hidden=!espReadyForVehicle||ownsPhysicalControl;button.disabled=dispatcher.isBusy()||demoController?.isActive();}const label=$('#control-role');if(label)label.textContent=ownsPhysicalControl?'Control físico autorizado':espReadyForVehicle?'Modo monitoreo · otro dispositivo controla':'Control no autorizado';}
 let demoController;
 let joystickController;
 let joystickView;
@@ -187,7 +189,7 @@ let controlsView;
 let demoView;
 
 function hasApiControlAccess() {
-  return !switchingVehicle
+  return ownsPhysicalControl && !switchingVehicle
     && apiReady
     && rdsReady
     && vehicleActive
@@ -209,6 +211,7 @@ function neutralizeBoth(sendStop = true) {
 }
 
 function updateControlAvailability() {
+  renderControlRole();
   const demoActive = demoController?.isActive() || false;
   const enabled = hasControlAccess() && !demoActive;
 
@@ -226,11 +229,11 @@ function updateControlAvailability() {
 
   demoView?.setAvailability({
     enabled: manualControlEnabled && hasApiControlAccess(),
-    cancelEnabled: !switchingVehicle && vehicleActive,
+    cancelEnabled: ownsPhysicalControl && !switchingVehicle && vehicleActive,
     active: demoActive,
   });
 
-  const canStop = !switchingVehicle
+  const canStop = ownsPhysicalControl && !switchingVehicle
     && vehicleActive
     && (Boolean(stopCommand) || demoActive);
 
@@ -323,6 +326,8 @@ const websocketClient = new WebSocketClient(socketUrl(vehicleId), {
 
     if (state !== 'online') {
       espReadyForVehicle = false;
+      ownsPhysicalControl = false;
+      manualControlEnabled = false;
       updateControlAvailability();
     }
 
@@ -383,7 +388,7 @@ const dispatcher = new CommandDispatcher({
   hasAccess: hasControlAccess,
   hasOverrideAccess: hasApiControlAccess,
   hasStopAccess: () => {
-    return !switchingVehicle
+    return ownsPhysicalControl && !switchingVehicle
       && vehicleActive
       && Boolean(stopCommand);
   },
@@ -599,6 +604,16 @@ function handleWebSocketMessage(message) {
 
   if (!switchingVehicle) document.dispatchEvent(new CustomEvent('iot:twin-event',{detail:message}));
 
+  if (message.tipo === 'rol_control') {
+    const wasOwner=ownsPhysicalControl;
+    ownsPhysicalControl=message.control===true;
+    if(!ownsPhysicalControl){
+      manualControlEnabled=false;
+      if(wasOwner){neutralizeBoth(false);closeCvPanel();closeSensorial();closeSolPanel();dispatcher.resetVehicle();dispatcher.setStopCommand(stopCommand);}
+    }else if(!wasOwner)manualControlEnabled=message.encendido===true;
+    updateControlAvailability();
+    return;
+  }
   if (message.tipo === 'dispositivo_configurando') {
     espReadyForVehicle = false;
     setText($('#vehicle-feedback'), `Configurando ESP8266 para el vehículo #${vehicleId}…`);
@@ -808,6 +823,7 @@ function bindVehicleSelection() {
     }
 
     switchingVehicle = true;
+    ownsPhysicalControl = false;
     document.dispatchEvent(new CustomEvent('iot:twin-vehicle',{detail:{id:null}}));
     input.disabled = true;
     submit.disabled = true;
@@ -911,6 +927,7 @@ async function init() {
     send: c => { if ($('#view-sensorial').hidden || !getAccessToken() || !hasControlAccess() || connectivityController.state.websocket!=='online' || demoController.isActive() || manualControlActive() || !activeCatalog.includes(c)) throw Error('Control no disponible'); return dispatcher.send(c,{source:'sensorial'}); },
     stop: () => dispatcher.stop(), refresh: () => connectivityController.checkHealth(), history: () => monitorView.refresh(), reconnect: () => {if ($('#view-sensorial').hidden || !getAccessToken() || switchingVehicle || demoController.isActive() || dispatcher.isBusy() || sensorialEngaged() || manualControlActive()) throw Error('No se puede reconectar durante una operación.'); websocketClient.start(); void connectivityController.checkHealth();}
   });
+  $('#take-control').addEventListener('click',()=>{if(espReadyForVehicle&&!ownsPhysicalControl&&!dispatcher.isBusy()&&!demoController.isActive()&&window.confirm('¿Transferir el control físico a este dispositivo? El servidor solicitará DETENER antes del cambio.'))websocketClient.send('tomar_control');});
   bindViews();
   monitorView.refresh();
 

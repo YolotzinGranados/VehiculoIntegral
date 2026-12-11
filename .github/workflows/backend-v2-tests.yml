@@ -20,4 +20,4 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m compileall -q app
-      - run: python -m pytest -q tests/test_command_admin_v2.py tests/test_database_v2_schema.py tests/test_database_v2_login.py tests/test_guest_session_repository_v2.py tests/test_guest_permissions_v2.py tests/test_physical_delivery.py
+      - run: python -m pytest -q tests/test_command_admin_v2.py tests/test_database_v2_schema.py tests/test_database_v2_login.py tests/test_guest_session_repository_v2.py tests/test_guest_permissions_v2.py tests/test_physical_delivery.py tests/test_multi_device.py
