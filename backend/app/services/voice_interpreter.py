@@ -9,7 +9,7 @@ import logging
 import unicodedata
 
 from app.core.exceptions import ServiceUnavailableError
-from app.services.guest_demo_preview import demo_intent
+from app.services.guest_demo_preview import demo_intent, customer_demo_intent
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +69,28 @@ _GROQ_ALIASES = {
 # Resolve aliases to the actual active catalog name, never a fabricated ID.
 def _canonical_motion(name: str) -> str:
     normalized = re.sub(r"[ -]+", "_", name.strip().upper())
-    return {"IZQUIERDA": "GIRAR_IZQUIERDA", "DERECHA": "GIRAR_DERECHA"}.get(normalized, normalized)
+    return {"IZQUIERDA": "GIRAR_IZQUIERDA", "DERECHA": "GIRAR_DERECHA",
+            "PALA_ARRIBA": "SUBIR_PALA", "PALA_ABAJO": "BAJAR_PALA",
+            "IZQUIERDA_PALA": "PALA_IZQUIERDA", "DERECHA_PALA": "PALA_DERECHA"}.get(normalized, normalized)
+
+
+# Only use CONTROL's alternative actuator names when the exact requested
+# actuator is absent. Never resolve two active candidates arbitrarily.
+_CONTROL_FALLBACKS = {
+    "SUBIR_PALA": "SUBIR_BRAZO", "BAJAR_PALA": "BAJAR_BRAZO",
+    "SUBIR_BRAZO": "SUBIR_PALA", "BAJAR_BRAZO": "BAJAR_PALA",
+    "PALA_IZQUIERDA": "ABRIR_PALA", "PALA_DERECHA": "CERRAR_PALA",
+    "ABRIR_PALA": "PALA_IZQUIERDA", "CERRAR_PALA": "PALA_DERECHA",
+    "DETENER": "DETENER_TODO", "DETENER_TODO": "DETENER",
+}
+
+def _resolve_motion(intent, catalog):
+    def matches(target):
+        return [str(c["nombre"]) for c in catalog if c.get("activo") and _canonical_motion(str(c.get("nombre", ""))) == target]
+    found = matches(intent)
+    if not found and intent in _CONTROL_FALLBACKS and any(c.get("_control_aliases") for c in catalog):
+        found = matches(_CONTROL_FALLBACKS[intent])
+    return found if len(found) == 1 else []
 
 
 def control_power_intent(transcript: str) -> str | None:
@@ -95,14 +116,10 @@ def _groq_alias(transcript: str, catalog: list[dict]) -> str | None:
     parts = [p.strip() for p in re.split(r"[,;.!]+", text) if p.strip()]
     if len(parts) > 1 and len(set(parts)) == 1:
         text = parts[0]
-    matches = []
-    for command in catalog:
-        if not command.get("activo"):
-            continue
-        name = str(command.get("nombre", ""))
-        canonical = _canonical_motion(name)
-        if text in _GROQ_ALIASES.get(canonical, ()):
-            matches.append(name)
+    intents = [name for name, phrases in _GROQ_ALIASES.items() if text in phrases]
+    if len(intents) != 1:
+        return None
+    matches = _resolve_motion(intents[0], catalog)
     return matches[0] if len(matches) == 1 else None
 
 
@@ -163,8 +180,7 @@ def _semantic_candidates(transcript: str, catalog: list[dict]) -> list[str]:
     actions = re.findall(r"\b(?:avanz\w*|avanc\w*|retroced\w*|gir\w*|dobl\w*|volte\w*|muev\w*|mover\w*|sub\w*|levant\w*|elev\w*|baj\w*|descend\w*|abr\w*|cierr\w*|cerr\w*|deten\w*|deteng\w*|fren\w*|cambi\w*|altern\w*)\b", text)
     if len(actions) > 1:
         return []
-    matches = [str(c["nombre"]) for c in catalog if c.get("activo") and _canonical_motion(str(c.get("nombre", ""))) == possible[0]]
-    return matches if len(matches) == 1 else []
+    return _resolve_motion(possible[0], catalog)
 
 def _semantic_command(client, transcript: str, catalog: list[dict], model: str) -> str | None:
     candidates = _semantic_candidates(transcript, catalog)
@@ -226,7 +242,7 @@ def _groq(audio: bytes, mime_type: str, filename: str, catalog: list[dict],
             return {"transcripcion": transcript, "comando": None, "audio_incierto": True}
     if control_power_intent(transcript):
         return {"transcripcion": transcript, "comando": None, "metodo": "control"}
-    if demo_intent(transcript):
+    if demo_intent(transcript) or (any(c.get("_control_aliases") for c in catalog) and customer_demo_intent(transcript)):
         return {"transcripcion": transcript, "comando": None, "metodo": "demo"}
     alias = _groq_alias(transcript, catalog)
     if alias:

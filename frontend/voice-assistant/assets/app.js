@@ -14,7 +14,7 @@ let audioContext = null, waveFrame = 0;
 let voiceSession = false, requestingMic = false;
 let proposalExecutable = false;
 let directVoice = false, directEpoch = 0, powerPending = false;
-const directNames = new Set(["AVANZAR","RETROCEDER","IZQUIERDA","DERECHA","GIRAR_IZQUIERDA","GIRAR_DERECHA","SUBIR_BRAZO","BAJAR_BRAZO","SUBIR_PALA","BAJAR_PALA","PALA_IZQUIERDA","PALA_DERECHA","ABRIR_PALA","CERRAR_PALA","DETENER","DETENER_TODO"]);
+const directNames = new Set(["AVANZAR","RETROCEDER","IZQUIERDA","DERECHA","GIRAR_IZQUIERDA","GIRAR_DERECHA","SUBIR_BRAZO","BAJAR_BRAZO","SUBIR_PALA","BAJAR_PALA","PALA_IZQUIERDA","PALA_DERECHA","PALA_ARRIBA","PALA_ABAJO","IZQUIERDA_PALA","DERECHA_PALA","ABRIR_PALA","CERRAR_PALA","DETENER","DETENER_TODO"]);
 function directCommand(result, catalog) {
   if(result?.valido!==true || !directNames.has(result.comando)) return null;
   const matches=catalog.filter(c=>c.activo===true && c.id_comando===result.id_comando && c.nombre===result.comando && c.codigo===result.codigo);
@@ -41,8 +41,8 @@ function renderDemos() {
 async function loadDemos() {
   const expected=token;
   try { const rows=await api(customerMode ? customerPath("/demos") : guestSessionId ? guestPath("/demos") : "/invitado/vehiculos/"+VEHICLE_ID+"/demos"); if(token!==expected||!voiceAvailable())return;
-    demoCatalog=Array.isArray(rows)?rows:[]; renderDemos();
-  } catch { if(token===expected){demoCatalog=[];renderDemos();demoNode("demoStatus").textContent="Catálogo de DEMOS no disponible.";} }
+    demoCatalog=Array.isArray(rows)?rows.filter(d=>!customerMode||d.activo===true):[]; renderDemos(); return true;
+  } catch { if(token===expected){demoCatalog=[];renderDemos();demoNode("demoStatus").textContent="Catálogo de DEMOS no disponible.";} return false; }
 }
 function finishDemoPreview(text) {
   if(demoPreview)clearTimeout(demoPreview.timer);
@@ -50,7 +50,7 @@ function finishDemoPreview(text) {
   if(demoNode("demoStatus")){demoNode("demoStatus").textContent=text;demoNode("demoCancel").disabled=true;renderDemos();$("recordStatus").textContent=text;}
 }
 function startDemoPreview(id) {
-  const selected=demoCatalog.find(d=>d.id_demo===id);
+  const selected=demoCatalog.find(d=>Number(d.id_demo)===Number(id));
   const error=!voiceAvailable()||document.hidden?"Sesión no disponible.":demoPreview?"Ya hay una simulación activa.":pendingTest||busy?"Espera a que termine la orden pendiente.":!selected?"DEMO no disponible en el catálogo.":null;
   if(error){$("recordStatus").textContent=error;return false;}
   clearSolProposal();
@@ -74,8 +74,8 @@ function startDemoPreview(id) {
   $("recordStatus").textContent="Solicitando DEMO "+id+" · "+selected.nombre;
   return true;
 }
-function cancelDemoPreview() {
-  if(customerMode){if(demoPreview)void customerBridge?.cancelDemo().catch(error=>{demoNode("demoStatus").textContent=error.message;});return;}
+function cancelDemoPreview(includeExternal=false) {
+  if(customerMode){if(demoPreview || (includeExternal && customerContext()?.demoActive)){const task=customerBridge?.cancelDemo();if(includeExternal)return task;void task?.catch(error=>{demoNode("demoStatus").textContent=error.message;});}return;}
   if(!demoPreview)return;
   if (guestSessionId) {
     demoPreview.cancelRequested = true;
@@ -1063,10 +1063,10 @@ async function submitAudio(blob, duration, recordingToken, clipEpoch) {
       $("recordStatus").textContent = "Comando simulado: " + result.comando;
       return;
     }
-    if(result.tipo==="demo_lista"){await loadDemos();$("recordStatus").textContent=demoCatalog.length?"Catálogo: "+demoCatalog.map(d=>"ID "+d.id_demo+" · "+d.nombre).join("; "):"No hay DEMOS disponibles.";return;}
-    if(result.tipo==="demo_cancelar"){cancelDemoPreview();$("recordStatus").textContent=demoPreview?"Cancelación solicitada.":"No hay simulación activa.";return;}
+    if(result.tipo==="demo_lista"){const loaded=await loadDemos();if(abort.signal.aborted||clipEpoch!==captureEpoch||recordingToken!==token)return;if(customerMode&&!loaded){$("recordStatus").textContent="No se pudo consultar el catálogo autorizado.";return;}$("recordStatus").textContent=demoCatalog.length?"Catálogo: "+demoCatalog.map(d=>"ID "+d.id_demo+" · "+d.nombre).join("; "):"No hay DEMOS disponibles.";return;}
+    if(result.tipo==="demo_cancelar"){if(customerMode){if(!demoPreview&&!customerContext()?.demoActive){$("recordStatus").textContent="No hay DEMO activa.";return;}await cancelDemoPreview(true);$("recordStatus").textContent="Cancelación solicitada a CONTROL.";return;}cancelDemoPreview();$("recordStatus").textContent=demoPreview?"Cancelación solicitada.":"No hay simulación activa.";return;}
     if (result.tipo === "demo_prueba") {
-      if (guestSessionId && !demoCatalog.some(demo => demo.id_demo === result.id_demo)) await loadDemos();
+      if (customerMode || (guestSessionId && !demoCatalog.some(demo => demo.id_demo === result.id_demo))) {const loaded=await loadDemos();if(customerMode&&!loaded){$("recordStatus").textContent="No se pudo actualizar el catálogo de DEMOS.";return;}}
       if (!abort.signal.aborted && clipEpoch === captureEpoch && recordingToken === token) {
         startDemoPreview(result.id_demo);
       }

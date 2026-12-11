@@ -25,7 +25,7 @@ from app.repositories.comando_repository import ComandoRepository
 from app.repositories.demo_repository import DemoRepository
 from app.services.comando_service import ComandoService
 from app.services.demo_service import DemoService
-from app.services.guest_demo_preview import ALLOWED_DEMOS, allowed_catalog, demo_intent, validate_preview, stream_preview
+from app.services.guest_demo_preview import ALLOWED_DEMOS, allowed_catalog, demo_intent, validate_preview, stream_preview, customer_demo_intent, normalize as demo_normalize
 from app.services.voice_interpreter import GroqVoiceError, _groq_alias, _semantic_candidates, interpret_audio, control_power_intent
 from app.websocket import eventos as ev
 from app.websocket.websocket_manager import WebSocketManager
@@ -36,6 +36,7 @@ FIRMWARE_COMMANDS = {
     "AVANZAR", "RETROCEDER", "IZQUIERDA", "DERECHA", "GIRAR_IZQUIERDA", "GIRAR_DERECHA",
     "SUBIR_PALA", "BAJAR_PALA", "SUBIR_BRAZO", "BAJAR_BRAZO",
     "PALA_IZQUIERDA", "PALA_DERECHA", "ABRIR_PALA", "CERRAR_PALA",
+    "PALA_ARRIBA", "PALA_ABAJO", "IZQUIERDA_PALA", "DERECHA_PALA",
     "ENCENDIDO", "ENCENDER_CONTROL", "APAGAR_CONTROL", "ENCENDER", "APAGAR", "APAGADO", "POWER",
     "MUTE", "MUTEAR_SONIDO", "MUTEAR", "DESMUTEAR",
     "VELOCIDAD", "CAMBIO_VELOCIDAD", "SUBIR_VELOCIDAD", "BAJAR_VELOCIDAD",
@@ -451,7 +452,7 @@ async def interpretar_voz_cliente(
         raise ConflictError("El audio está vacío o supera el límite de 2 MB")
 
     catalog = await run_in_threadpool(servicio.listar_por_vehiculo, vehicle_id)
-    active = [c for c in catalog if _firmware_compatible(c)]
+    active = [dict(c, _control_aliases=True) for c in catalog if _firmware_compatible(c)]
     if not active:
         return VoiceInterpretOut(valido=False, mensaje="El vehículo no tiene comandos activos")
 
@@ -488,20 +489,22 @@ async def interpretar_voz_cliente(
         return VoiceInterpretOut(valido=True, transcripcion=transcript, tipo=power_intent,
                                  comando=command["nombre"], id_comando=int(command["id_comando"]),
                                  codigo=int(command["codigo"]), mensaje="Solicitud de estado del control; no ejecutada.")
-    intent = demo_intent(transcript)
+    intent = customer_demo_intent(transcript)
     if intent:
-        kind, ident = intent
-        if kind != "demo":
+        kind, target = intent
+        if kind in {"lista", "cancelar"}:
             return VoiceInterpretOut(valido=True, transcripcion=transcript, tipo="demo_"+kind,
-                                     mensaje="Consulta de demostraciones.")
+                                     mensaje="Solicitud de demostraciones.")
         assigned = await run_in_threadpool(AuthRepository(db).list_assigned_demos, principal.id_usuario, vehicle_id)
         allowed = {int(row["id_demo"]) for row in assigned}
         rows = await run_in_threadpool(demos.listar, vehicle_id)
-        selected = next((d for d in rows if int(d["id_demo"]) == ident and ident in allowed and d.get("activo")), None)
-        if not selected:
-            return VoiceInterpretOut(valido=False, transcripcion=transcript, mensaje="DEMO no asignada o inactiva.")
+        matches = [d for d in rows if int(d["id_demo"]) in allowed and d.get("activo")
+                   and (int(d["id_demo"]) == target if isinstance(target, int) else demo_normalize(d["nombre"]) == target)]
+        if len(matches) != 1:
+            return VoiceInterpretOut(valido=False, transcripcion=transcript, mensaje="DEMO no asignada, inactiva o nombre ambiguo.")
+        selected = matches[0]
         return VoiceInterpretOut(valido=True, transcripcion=transcript, tipo="demo_prueba",
-                                 id_demo=ident, demo=selected["nombre"], mensaje="Propuesta de DEMO; requiere confirmación.")
+                                 id_demo=int(selected["id_demo"]), demo=selected["nombre"], mensaje="Propuesta de DEMO; requiere confirmación.")
     # Revalidación independiente: alias exacto o propuesta semántica acotada.
     alias = _groq_alias(transcript, active)
     direct_ok = isinstance(command_name, str) and alias is not None and _normal(alias) == _normal(command_name)

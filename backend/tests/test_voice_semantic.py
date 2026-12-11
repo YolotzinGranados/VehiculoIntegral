@@ -111,3 +111,18 @@ def test_live_direction_semantics_and_duplicate():
 @pytest.mark.parametrize("phrase,name",[("Necesito que levantes la pala","SUBIR_PALA"),("Quiero que bajes la pala","BAJAR_PALA")])
 def test_bucket_vertical_semantics(phrase,name):
     assert voice._semantic_candidates(phrase,CAT)==[name]
+
+@pytest.mark.parametrize("phrase,name",[("Sube la pala","PALA_ARRIBA"),("Baja la pala","PALA_ABAJO"),("Gira la pala a la izquierda","IZQUIERDA_PALA"),("Gira la pala a la derecha","DERECHA_PALA"),("Sube la pala","SUBIR_BRAZO"),("Abre la pala","PALA_IZQUIERDA"),("Detente","DETENER_TODO")])
+def test_control_live_aliases(phrase,name):
+    catalog=[{"nombre":name,"activo":True,"_control_aliases":True}]
+    assert voice._groq_alias(phrase,catalog)==name
+
+def test_exact_actuator_wins_and_duplicates_reject():
+    catalog=[{"nombre":n,"activo":True,"_control_aliases":True} for n in ["SUBIR_PALA","SUBIR_BRAZO"]]
+    assert voice._groq_alias("Sube la pala",catalog)=="SUBIR_PALA"
+    assert voice._groq_alias("Sube la pala",catalog+[catalog[0]]) is None
+
+@pytest.mark.parametrize("phrase,expected",[("Ejecuta la demo 25",("demo",25)),("Inicia la demo número cinco",("demo",5)),("Ejecuta la demo de prueba especial",("demo","prueba especial")),("Muéstrame las demos",("lista",None)),("Cancela la demo",("cancelar",None)),("No ejecutes la demo 1",None)])
+def test_customer_dynamic_demos(phrase,expected):
+    from app.services.guest_demo_preview import customer_demo_intent
+    assert customer_demo_intent(phrase)==expected

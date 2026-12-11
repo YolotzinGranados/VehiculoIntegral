@@ -49,6 +49,26 @@ def demo_intent(text):
                 return ("demo",ident)
     return None
 
+def customer_demo_intent(text):
+    """Customer requests resolve against assigned live rows, never guest seed IDs."""
+    phrase = re.sub(r"^por favor,? |,? por favor$", "", normalize(text))
+    legacy = demo_intent(text)
+    if legacy and legacy[0] in {"lista", "cancelar"}:
+        return legacy
+    if phrase in {"muestra las demos", "lista demos", "consulta demos", "catalogo de demos"}:
+        return ("lista", None)
+    if phrase in {"cancela demo", "detener demo", "para la demo"}:
+        return ("cancelar", None)
+    match = re.fullmatch(r"(?:(?:ejecuta|ejecutar|inicia|iniciar|realiza|haz|muestrame|quiero ver|quiero que ejecutes|necesito que realices) )?(?:(?:la|una) )?(?:demo|demostracion)(?: numero| de)? (.+)", phrase)
+    if not match:
+        return None
+    target = match.group(1)
+    if re.search(r"[;.!?]|\b(?:no|nunca|y|luego|despues)\b", target):
+        return None
+    numbers = {"uno":1,"dos":2,"tres":3,"cuatro":4,"cinco":5,"seis":6,"siete":7,"ocho":8,"nueve":9,"diez":10,"once":11,"doce":12,"trece":13,"catorce":14,"quince":15}
+    return ("demo", int(target) if target.isascii() and target.isdigit() and len(target) <= 9 else numbers.get(target, target))
+
+
 def allowed_catalog(vehicle, rows):
     if vehicle != 1:
         return []
