@@ -623,15 +623,15 @@
 <button id="refreshHistory" class="secondary" type="button" disabled>Actualizar historial</button>
 <div class="history-scroll" tabindex="0" role="region" aria-labelledby="rdsHistoryTitle"><table class="history-table"><thead><tr><th scope="col">Movimiento</th><th scope="col">Cód.</th><th scope="col">Origen</th><th scope="col">Fecha / hora</th></tr></thead><tbody id="rdsHistory"></tbody></table></div>
 <p class="monitor-note muted">Registros individuales guardados en RDS; no incluye simulaciones ni DEMOS. La fecha sin zona horaria se muestra tal como la entrega la base de datos. Un registro no confirma ejecución física.</p>
-<div class="stop-zone"><button id="stopButton" class="stop-button" disabled><span aria-hidden="true">■</span><span>DETENER<small>Orden directa · Sin IA</small></span></button><p class="muted">No sustituye un paro físico de emergencia.</p></div>
+<div class="stop-zone"><button id="stopButton" class="stop-button" disabled><span aria-hidden="true">■</span><span>DETENER<small>Orden directa · Sin IA</small></span></button><p class="muted">No sustituye un paro físico de emergencia.</p><style>#demoCancel:disabled{display:none}#demoCancel{width:100%;margin-top:5px;min-height:36px}</style><button id="demoCancel" class="secondary" disabled>Cancelar DEMO</button></div>
 </section>
 </div>
-<section class="panel" aria-labelledby="demoTitle" style="margin-top:16px">
+<section class="panel" aria-labelledby="demoTitle" hidden style="display:none!important">
 <div class="section-head"><div><p class="eyebrow industrial">SECUENCIAS DEL VEHÍCULO</p><h2 id="demoTitle">DEMOS disponibles</h2></div><span class="catalog-label">Solo simulación</span></div>
 <p class="muted">Di «Demo tres», «Ejecuta la excavación básica» o selecciona una DEMO. Los números corresponden al ID. La ejecución física requiere confirmación.</p>
 <div id="demoList" class="actions" style="flex-wrap:wrap">Conecta para consultar el catálogo.</div>
-<div class="latest-movement" style="margin-top:12px"><p id="demoStatus" role="status">Esperando instrucción.</p><p>Progreso de emisión: <strong id="demoProgress">0 / —</strong></p><p>Movimiento: <strong id="demoCurrent">—</strong></p><button id="demoCancel" class="secondary" disabled>Cancelar DEMO</button></div></section>
-<details class="panel activity"><summary><strong>Consola de actividad</strong><small>HTTP / WSS / IA</small></summary><ol id="activityLog" aria-live="polite" aria-label="Eventos recientes"></ol></details>
+<div class="latest-movement" style="margin-top:12px"><p id="demoStatus" role="status">Esperando instrucción.</p><p>Progreso de emisión: <strong id="demoProgress">0 / —</strong></p><p>Movimiento: <strong id="demoCurrent">—</strong></p></div></section>
+<details class="panel activity" hidden style="display:none!important"><summary><strong>Consola de actividad</strong><small>HTTP / WSS / IA</small></summary><ol id="activityLog" aria-live="polite" aria-label="Eventos recientes"></ol></details>
 </template></section>
 <section id="view-cv" role="tabpanel" aria-labelledby="tab-cv" hidden>
   <div class="section-heading"><h2>Laboratorio CV</h2><p>Reconocimiento gestual · CV revisión 10</p></div>
