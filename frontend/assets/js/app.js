@@ -858,8 +858,8 @@ async function init() {
   };
 
   configureCv({
-    context: () => ({api:connectivityController.state.api,rds:connectivityController.state.rds,ws:connectivityController.state.websocket,esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog.length,ready:!$('#view-cv').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(),busy:dispatcher.isBusy()}),
-    power: async () => { if ($('#view-cv').hidden || !getAccessToken() || cvEngaged() || manualControlEnabled) throw new Error('Encendido no disponible.'); const c=activeCatalog.find(c=>c.nombre==='ENCENDIDO'); return toggleControlPower(c); },
+    context: () => ({api:connectivityController.state.api,rds:connectivityController.state.rds,ws:connectivityController.state.websocket,esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog.length,commands:activeCatalog.map(({nombre,codigo,id_comando})=>({nombre,codigo,id_comando})),vehicleId,ready:!$('#view-cv').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(),busy:dispatcher.isBusy()}),
+    power: async () => { if ($('#view-cv').hidden || !getAccessToken() || manualControlEnabled) throw new Error('Encendido no disponible.'); const c=activeCatalog.find(c=>c.nombre==='ENCENDIDO'); return toggleControlPower(c); },
     send: async gesture => {
       if ($('#view-cv').hidden || !getAccessToken() || !hasControlAccess() || connectivityController.state.websocket!=='online' || demoController.isActive() || manualControlActive()) throw new Error('Control no disponible.');
       const matches=activeCatalog.filter(c=>(CV_ALIASES[gesture]||[]).includes(String(c.nombre).trim().toUpperCase().replace(/[ -]+/g,'_')));
@@ -867,7 +867,8 @@ async function init() {
       return dispatcher.send(matches[0],{source:'cv'});
     },
     stop: () => dispatcher.stop(),
-    refresh: () => connectivityController.checkHealth()
+    refresh: () => connectivityController.checkHealth(),
+    history: () => monitorView.refresh()
   });
   configureSensorial({
     context: () => ({api:apiReady,rds:rdsReady,ws:connectivityController.state.websocket==='online',esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog, busy:dispatcher.isBusy(), ready:!$('#view-sensorial').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(), stopReady:!switchingVehicle && vehicleActive && Boolean(stopCommand) && Boolean(getAccessToken())}),

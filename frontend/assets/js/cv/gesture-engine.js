@@ -14,7 +14,7 @@ export function features(p, aspect=1, cfg=CONFIG){
  const angles=joints.map(([a,b,c])=>angle(q[a],q[b],q[c]));
  if(angles.some(a=>a===null))return null;
  const fingers=angles.map(a=>a>=cfg.angleOpen?'1':a<=cfg.angleClosed?'0':'?').join('');
- return {yaw:Math.atan2(v[0],-v[1])*rad,pitch:Math.atan2(v[2],Math.hypot(v[0],v[1]))*rad,pinch:distance(q[4],q[8])/scale,thumb:distance(q[4],q[9])/scale,fingers,angles};
+ return {yaw:Math.atan2(v[0],-v[1])*rad,pitch:Math.atan2(v[2],Math.hypot(v[0],v[1]))*rad,pinch:distance(q[4],q[8])/scale,thumb:distance(q[4],q[9])/scale,thumbX:(q[4].x-q[5].x)/scale,thumbY:(q[4].y-q[5].y)/scale,fingers,angles};
 }
 export const openPalm=f=>!!f&&f.fingers.split('').filter(x=>x==='1').length>=3;
 const fist=f=>!!f&&f.fingers==='0000'&&f.thumb<.85;
@@ -34,13 +34,15 @@ export function leftGesture(f,neutral,previous,cfg=CONFIG){
 export function rightGesture(f,previous,cfg=CONFIG){
  if(!f)return null;
  if(fist(f))return 'PUNO';
- if(f.pinch<=cfg.pinchOn)return null;
- if(f.fingers==='1111')return 'NEUTRO';
+ if(f.fingers==='1111'&&f.pinch>cfg.pinchOff)return 'NEUTRO';
+ if(f.pinch<=(previous==='VELOCIDAD'?cfg.pinchOff:cfg.pinchOn)&&f.fingers.slice(1)==='111')return 'VELOCIDAD';
  if(f.fingers.includes('?'))return null;
- return ({'1000':'SUBIR_PALA','1100':'BAJAR_PALA','0100':'PALA_IZQUIERDA','0010':'PALA_DERECHA','0001':'LUCES','0011':'MUTE','1010':'VELOCIDAD'})[f.fingers]??null;
+ if(f.fingers==='0000'&&f.thumb>1.05&&Math.abs(f.thumbX)>.55&&Math.abs(f.thumbX)>1.5*Math.abs(f.thumbY))return f.thumbX<0?'PALA_IZQUIERDA':'PALA_DERECHA';
+ if(f.pinch<=cfg.pinchOn)return null;
+ return ({'1000':'SUBIR_PALA','1100':'BAJAR_PALA','0001':'LUCES','0011':'MUTE'})[f.fingers]??null;
 }
 export function interpret(left,right,neutral,previous={},cfg=CONFIG){
- if((fist(left)&&!right)||(fist(right)&&!left)||(fist(left)&&fist(right)))return {command:'DETENER',left:'PUNO',right:'PUNO',reason:'Puño de parada'};
+ if(fist(left)||fist(right))return {command:'DETENER',left:fist(left)?'PUNO':null,right:fist(right)?'PUNO':null,reason:'Puño de parada'};
  const l=leftGesture(left,neutral,previous.left,cfg),r=rightGesture(right,previous.right,cfg);
  if(!left&&!right)return {command:null,left:l,right:r,reason:'Sin manos'};
  if(!left)return {command:r==='PUNO'?null:r,left:l,right:r,reason:'Mano derecha'};

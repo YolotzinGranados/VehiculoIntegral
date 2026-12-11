@@ -4,13 +4,15 @@ import {features,interpret,calibration,openPalm} from './gesture-engine.js';
 import {CONFIG} from './config.js';
 const $=id=>document.getElementById('cv-'+id);
 const say=(id,value)=>{$(id).textContent=value;};
-let stopPending=false, lastRequest=null;
+let stopPending=false, lastRequest=null, toggleLatch=null;
+const toggles=new Set(['LUCES','MUTE','VELOCIDAD']);
 let bridge=null,armed=false,moving=false,pending=false,neutralSeen=false,candidate=null,since=0,controlEpoch=0,powerPending=false;
 export const cvEngaged=()=>armed||moving||pending||powerPending||stopPending;
 export function configureCv(value){bridge=value;}
 export function cvEvent(message){
  if(document.getElementById('view-cv').hidden||message.tipo!=='movimiento')return;
- say('event',(message.comando||'Movimiento')+' · código '+(message.codigo??'—'));
+ if(Number(message.id_vehiculo)!==Number(bridge?.context().vehicleId))return;
+ say('event',(message.comando||'Movimiento')+' · código '+(message.codigo??'—')+' · evento WSS recibido');
 }
 let camera,tracker,epoch=0,running=false,starting=false,neutral=null,samples=null,previous={},last=0;
 function buttons(){ $('start').disabled=running||starting; $('close').disabled=!running&&!starting; $('calibrate').disabled=!running; $('swap').disabled=running||starting; }
@@ -23,7 +25,9 @@ export function closeCvPanel(reason='Calibración pendiente.'){
   for(const id of ['left','right','gesture'])say(id,'—'); buttons();
 }
 function frame(hands,ts,aspect){
-  if(!running)return; last=performance.now();
+  if(!running)return;
+  if(armed&&performance.now()-last>CONFIG.loss){void disarm('Interrupción de fotogramas');}
+  last=performance.now();
   const l=features(hands.left?.points,aspect),r=features(hands.right?.points,aspect);
   if(samples!==null){
     if(openPalm(l)&&(!r||openPalm(r))){
@@ -35,6 +39,7 @@ function frame(hands,ts,aspect){
   say('left',result.left??(l?'No clasificada':'Sin seguimiento'));
   say('right',result.right??(r?'No clasificada':'Sin seguimiento'));
   say('gesture',result.command??'Sin gesto válido');
+  if(result.command&&result.command!=='NEUTRO'){const c=bridge?.context().commands?.find(c=>c.nombre===result.command);say('mapping',c?'ID '+c.id_comando+' · código '+c.codigo:'Comando no disponible en el catálogo');}else say('mapping','—');
   processGesture(result.command,ts);
 }
 async function start(){
@@ -58,7 +63,7 @@ if($('video')){
   window.addEventListener('pagehide',()=>closeCvPanel());
   $('refresh').onclick=()=>bridge?.refresh();
   $('power').onclick=async()=>{if(!bridge||powerPending)return;powerPending=true;try{await bridge.power();say('control','Encendido aceptado; habilita gestos.');}catch(e){say('control',e.message);}finally{powerPending=false;}};
-  $('arm').onclick=()=>{if(armed){void disarm('Desarmado por usuario');return;}if(!canArm())return;armed=true;controlEpoch++;neutralSeen=false;candidate=null;say('control','Armado: muestra una palma abierta en neutral.');};
+  $('arm').onclick=()=>{if(armed){void disarm('Desarmado por usuario');return;}if(!canArm())return;armed=true;controlEpoch++;neutralSeen=false;candidate=null;toggleLatch=null;say('control','Armado: muestra una palma abierta en neutral.');};
   $('stop').onclick=()=>void disarm('Parada solicitada',true);
   window.addEventListener('offline',()=>void disarm('Red desconectada'));
   setInterval(()=>{
@@ -76,9 +81,9 @@ if($('video')){
   },100);
 }
 
-function canArm(){const c=bridge?.context();return running&&samples===null&&performance.now()-last<=CONFIG.loss&&c?.ready&&!c.busy&&!pending&&!moving&&!stopPending;}
+function canArm(){const c=bridge?.context();return running&&samples===null&&performance.now()-last<=CONFIG.loss&&c?.ready&&!c.busy&&!pending&&!moving&&!stopPending&&!powerPending;}
 async function disarm(reason,force=false){
-  const mustStop=moving||pending||force;armed=false;neutralSeen=false;candidate=null;controlEpoch++;say('control',reason);
+  const mustStop=moving||pending||force;armed=false;neutralSeen=false;candidate=null;toggleLatch=null;controlEpoch++;say('control',reason);
   if(mustStop&&bridge&&!stopPending){moving=false;stopPending=true;try{const result=await bridge.stop();if(result?.comando==='DETENER')say('accepted','DETENER registrado · código '+result.codigo);else if(result?.alreadyStopped)say('accepted','DETENER ya registrado');else say('control','Parada solicitada; registro no confirmado.');}catch(e){say('control','PARADA NO CONFIRMADA: '+e.message);}finally{stopPending=false;}}
 }
 function processGesture(command,ts){
@@ -86,21 +91,24 @@ function processGesture(command,ts){
   if(!bridge.context().ready){void disarm('Control no disponible');return;}
   if(!command||command==='DETENER'){void disarm(command==='DETENER'?'Gesto DETENER':'Seguimiento perdido o ambiguo',command==='DETENER');return;}
   if(command==='NEUTRO'){
+    if(toggleLatch&&!moving){if(pending)return;toggleLatch=null;candidate=null;neutralSeen=false;}
     if(moving||pending){void disarm('Neutral: parada y rearme requerido');return;}
     if(candidate!=='NEUTRO'){candidate='NEUTRO';since=ts;}
     if(ts-since>=CONFIG.stability){neutralSeen=true;say('control','Armado · esperando gesto');}
     return;
   }
+  if(toggleLatch){if(command!==toggleLatch&&!pending)void disarm('Vuelve a neutral antes de otro comando');return;}
   if(moving||pending){if(candidate!==command)void disarm('Cambio de gesto: parada y rearme requerido');return;}
   if(!neutralSeen)return;
   if(candidate!==command){candidate=command;since=ts;return;}
   if(ts-since<CONFIG.stability||bridge.context().busy)return;
-  const id=controlEpoch;pending=true;moving=true;neutralSeen=false;say('control','Enviando '+command);say('request',command+' · solicitud pendiente');lastRequest=command;
+  const id=controlEpoch;pending=true;moving=!toggles.has(command);if(!moving)toggleLatch=command;neutralSeen=false;say('control','Enviando '+command);say('request',command+' · solicitud pendiente');lastRequest=command;
   bridge.send(command).then(response=>{
     if(id!==controlEpoch)return;
     if(!response||response.ignored||response.duplicate||!Number.isInteger(response.clientes_notificados))throw Error('Sin confirmación de registro');
     say('accepted',response.comando+' · código '+response.codigo+' · clientes notificados: '+response.clientes_notificados);
     say('request',command+' · API aceptada / RDS registrado');
     say('control','Orden aceptada; ejecución física no confirmada.');
+    void bridge.history();
   }).catch(e=>{if(id===controlEpoch){say('request',command+' · error: '+e.message);void disarm('Error: '+e.message);}}).finally(()=>{pending=false;});
 }
