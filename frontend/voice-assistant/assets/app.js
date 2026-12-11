@@ -15,8 +15,9 @@ let voiceSession = false, requestingMic = false;
 let proposalExecutable = false;
 let directVoice = false, directEpoch = 0, powerPending = false;
 const directNames = new Set(["AVANZAR","RETROCEDER","IZQUIERDA","DERECHA","GIRAR_IZQUIERDA","GIRAR_DERECHA","SUBIR_BRAZO","BAJAR_BRAZO","SUBIR_PALA","BAJAR_PALA","PALA_IZQUIERDA","PALA_DERECHA","PALA_ARRIBA","PALA_ABAJO","IZQUIERDA_PALA","DERECHA_PALA","ABRIR_PALA","CERRAR_PALA","DETENER","DETENER_TODO"]);
-function directCommand(result, catalog) {
-  if(result?.valido!==true || !directNames.has(result.comando)) return null;
+const directFunctions = new Set(["ENCENDIDO","LUCES","MUTE","VELOCIDAD"]);
+function directCommand(result, catalog, includeFunctions=false) {
+  if(result?.valido!==true || !(directNames.has(result.comando) || (includeFunctions && directFunctions.has(result.comando)))) return null;
   const matches=catalog.filter(c=>c.activo===true && c.id_comando===result.id_comando && c.nombre===result.comando && c.codigo===result.codigo);
   return matches.length===1?matches[0]:null;
 }
@@ -833,7 +834,7 @@ if(customerMode){
       }catch(error){dispatchState("No se confirmó ENCENDIDO: "+error.message);$("recordStatus").textContent=error.message;}
       finally{powerPending=false;refreshVoiceControls();refreshStopControl();}
     });
-    (nativeRoot||document).querySelector(".privacy-note").textContent="Di «Hola Sol» para activar el control por voz. Los movimientos válidos se envían automáticamente si el vehículo está habilitado. Encendido, funciones de alternancia y DEMOS requieren confirmación. «Gracias Sol» vuelve al modo de espera.";
+    (nativeRoot||document).querySelector(".privacy-note").textContent="Di «Hola Sol» para activar el control por voz. Los comandos válidos de movimiento, encendido, luces, sonido y velocidad se envían automáticamente cuando el control lo permite. Luces, sonido y velocidad alternan su estado; las DEMOS conservan la confirmación. «Gracias Sol» vuelve al modo de espera.";
   }
   (nativeRoot||document).querySelector(".monitor-panel .catalog-label").textContent="Vehículo asignado";
   const label=$("demoTitle").parentElement.parentElement.querySelector(".catalog-label");if(label)label.textContent="DEMOS asignadas";
@@ -1092,16 +1093,32 @@ async function submitAudio(blob, duration, recordingToken, clipEpoch) {
     // Cada interpretación válida emite exactamente una prueba; nunca llama a sendCommand.
     // La propuesta física sigue separada y solo se habilita con placa y confirmación.
     if(customerMode){
-      const command=directCommand(result,commands);
-      if(nativeRoot && directNames.has(result.comando) && (!command || !proposalExecutable || !directAtSubmission || !directVoice || directEpoch!==directEpochAtSubmission || busy || document.hidden || !voiceAvailable())){
+      const command=directCommand(result,commands,!!nativeRoot);
+      if(nativeRoot && (directNames.has(result.comando)||directFunctions.has(result.comando)) && (!command || !proposalExecutable || !directAtSubmission || !directVoice || directEpoch!==directEpochAtSubmission || busy || powerPending || document.hidden || !voiceAvailable())){
         proposal=null;proposalExecutable=false;showProposal(false);
         const reason=customerBlockReason(customerContext()) || (!command?"El catálogo no coincide con la instrucción.":"Control por voz no disponible; di «Gracias Sol» y después «Hola Sol» para reactivar.");
         dispatchState("Bloqueada antes de enviar: "+reason);$("recordStatus").textContent=reason;return;
       }
-      if(nativeRoot && directAtSubmission && directVoice && directEpoch===directEpochAtSubmission && proposalExecutable && command && !busy && !document.hidden && voiceAvailable()){
+      if(nativeRoot && directAtSubmission && directVoice && directEpoch===directEpochAtSubmission && proposalExecutable && command && !busy && !powerPending && !document.hidden && voiceAvailable()){
         proposal=null; proposalExecutable=false; showProposal(false);
         $("recordStatus").textContent="Enviando "+command.nombre+" a CONTROL…";
-        await sendCommand(command);
+        if(command.nombre==="ENCENDIDO"){
+          const before=customerAtSubmission?.powerEnabled, now=customerContext();
+          const desired=result.tipo==="control_habilitar"?true:result.tipo==="control_deshabilitar"?false:!before;
+          if(typeof before!=="boolean" || !now || now.powerEnabled!==before || !now.powerReady || !now.powerAvailable || powerPending){
+            $("recordStatus").textContent="Estado del control cambió o no disponible; repite la instrucción.";return;
+          }
+          if(now.powerEnabled===desired){$("recordStatus").textContent="El control ya está en el estado solicitado.";return;}
+          powerPending=true;refreshVoiceControls();
+          try{
+            const response=await customerBridge.togglePower(before,command);
+            if(!response || !Number.isInteger(response.clientes_notificados))throw Error("El servidor no confirmó ENCENDIDO.");
+            void loadRdsHistory();void refreshCustomerLatest();
+            dispatchState("API aceptó ENCENDIDO · RDS registrado · clientes WSS: "+response.clientes_notificados+" · sin confirmación física.");
+            $("recordStatus").textContent=desired?"Control habilitado. Puedes continuar dando instrucciones.":"Control deshabilitado.";
+          }catch(error){disarmDirectVoice();dispatchState("Orden sin confirmación: "+error.message);$("recordStatus").textContent=error.message+" · No se reintentará automáticamente.";}
+          finally{powerPending=false;refreshVoiceControls();}
+        }else await sendCommand(command);
         return;
       }
       $("recordStatus").textContent=proposalExecutable?"Propuesta lista; confirma para ejecutar.":"Orden bloqueada: verifica el encendido y la conexión, después repite la instrucción.";

@@ -63,10 +63,12 @@ async function openSolPanel() {
       powerAvailable:activeCatalog.some(c=>c.nombre==='ENCENDIDO'), stopAvailable:Boolean(stopCommand),
       busy:dispatcher.isBusy() || manualControlActive(),
       demoOrder:demoController.currentOrder, demoTotal:demoController.total } : null,
-    async togglePower(expected) {
+    async togglePower(expected, proposal=null) {
       check();
       if (manualControlEnabled !== expected) throw new Error('El estado de control cambió; vuelve a comprobarlo.');
-      return toggleControlPower(activeCatalog.find(c=>c.nombre==='ENCENDIDO'));
+      const candidates=activeCatalog.filter(c=>c.nombre==='ENCENDIDO' && (!proposal || (c.id_comando===proposal.id_comando && c.codigo===proposal.codigo && c.nombre===proposal.nombre)));
+      if(candidates.length!==1)throw new Error('ENCENDIDO no disponible o catálogo ambiguo.');
+      return toggleControlPower(candidates[0]);
     },
     async command(proposal) {
       check();
@@ -102,7 +104,7 @@ async function openSolPanel() {
     root.append(css, native, $('#sol-native-template').content.cloneNode(true));
   }
   try {
-    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-10').catch(error=>{solLoad=null;throw error;});
+    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-11').catch(error=>{solLoad=null;throw error;});
     await solLoad;
     if (allowed()) await window.__SOL_NATIVE_API__.connect();
   } catch (error) {
