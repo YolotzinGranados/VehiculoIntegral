@@ -28,10 +28,28 @@ class ComandoRepository(BaseRepository):
             cursor.close()
 
     def actualizar(self, id_vehiculo, id_comando, nombre, codigo, descripcion, activo, conn=None) -> None:
-        if not activo:
-            raise ConflictError("V2 no admite desactivar una asignación conservando el historial")
-        self._sp.call("sp_actualizar_comando",
-                      (id_comando, nombre, codigo, descripcion, activo), conn)
+        if conn is None:
+            raise ConflictError("Actualizar una asignación requiere una transacción")
+        # El catálogo es inmutable. El estado se guarda únicamente por vehículo.
+        cursor = conn.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                "UPDATE vehiculo_comandos vc JOIN comandos c ON c.id_comando = vc.id_comando "
+                "SET vc.activo = %s WHERE vc.id_vehiculo = %s AND vc.id_comando = %s "
+                "AND (%s = 1 OR (c.codigo <> 0 AND UPPER(c.nombre) <> 'DETENER' "
+                "AND NOT EXISTS (SELECT 1 FROM demos d JOIN demo_movimientos dm "
+                "ON dm.id_demo = d.id_demo WHERE d.id_vehiculo = vc.id_vehiculo "
+                "AND dm.id_comando = vc.id_comando)))",
+                (int(activo), id_vehiculo, id_comando, int(activo)),
+            )
+            if cursor.rowcount != 1:
+                raise ConflictError("La asignación no se puede actualizar")
+        except mysql_errors.ProgrammingError as exc:
+            if exc.errno == 1054:
+                raise ConflictError("Falta aplicar la migración V2 de estado por vehículo") from exc
+            raise
+        finally:
+            cursor.close()
 
     def eliminar(self, id_vehiculo: int, id_comando: int, conn=None) -> None:
         # El procedimiento global no retira asignaciones. Nunca borrar el catálogo.
