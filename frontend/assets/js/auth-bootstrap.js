@@ -221,19 +221,17 @@ function bindGuestControls(root, request) {
 function showGuestSession(session) {
   const sid = encodeURIComponent(session.id_sesion);
   const token = session.access_token;
-  authRoot.innerHTML = `<section class="auth-card"><h2>Sesión temporal</h2>
-    <p>Modo de prueba: sin conexión física al ESP8266.</p>
-    <p id="guest-v2-time" role="timer"></p><p id="guest-v2-status" role="status">Conectando…</p>
-    <h3>Permisos vigentes</h3><div id="guest-v2-modules"></div>
+  authRoot.innerHTML = `<section class="auth-card guest-v2-console"><header class="guest-v2-header"><div><p class="guest-overline">CONTROL IoT / EXPERIENCIA TEMPORAL</p><h2>Centro de demostración</h2><p>Modo de prueba: sin conexión física al ESP8266.</p></div><div class="guest-v2-clock"><small>TIEMPO RESTANTE</small><p id="guest-v2-time" role="timer"></p></div></header>
+    <div class="guest-v2-session-info"><p id="guest-v2-status" role="status">Conectando…</p><div><h3>Permisos vigentes</h3><div id="guest-v2-modules"></div></div></div>
     <section data-guest-control hidden>
-      <h3>CONTROL</h3>
+      <h3><i class="bi bi-controller" aria-hidden="true"></i> CONTROL</h3>
       <label for="guest-v2-command">Comando</label>
       <select id="guest-v2-command"></select>
       <button type="button" class="auth-secondary" disabled>Simular comando</button>
       <p role="status"></p>
     </section>
     <section data-guest-demos hidden>
-      <h3>DEMOS</h3>
+      <h3><i class="bi bi-play-circle" aria-hidden="true"></i> DEMOS</h3>
       <label for="guest-v2-demo">Demostración</label>
       <select id="guest-v2-demo"></select>
       <button type="button" class="auth-secondary" data-start disabled>Iniciar simulación</button>
@@ -617,7 +615,7 @@ async function renderGuestSettings() {
     const mode = await guestRequest('/disponibilidad').catch(() => ({ simulacion: false }));
     if (!target.isConnected) return;
     target.innerHTML = `
-      <form id="guest-settings-form" class="admin-form">
+      <form id="guest-settings-form" class="admin-form admin-guest-settings">
         <h3>Configuración de acceso</h3>
         <p>Acceso global: <strong>${enabled(config.habilitado) ? 'Habilitado en RDS (requiere revisión)' : 'Deshabilitado'}</strong></p>
         <label><input type="checkbox" name="habilitado" ${mode.simulacion ? (enabled(config.habilitado) ? 'checked' : '') : 'disabled'}> Habilitar sesiones de simulación</label>
@@ -627,7 +625,7 @@ async function renderGuestSettings() {
           <label>Máximo de duración de DEMO (segundos)<input name="max_duracion_demo_segundos" type="number" min="1" max="180" step="1" required value="${escapeHTML(config.max_duracion_demo_segundos)}"></label>
         </div>
         <h3>Módulos permitidos</h3>
-        ${guestPermissionFields.map(([key, label]) => `<label><input type="checkbox" name="${key}" ${enabled(config[key]) ? 'checked' : ''}> ${label}</label>`).join('')}
+        <div class="admin-guest-permissions">${guestPermissionFields.map(([key, label]) => `<label><input type="checkbox" name="${key}" ${enabled(config[key]) ? 'checked' : ''}> ${label}</label>`).join('')}</div>
         <p>La activación solo está disponible en una instancia aislada sin hardware.</p>
         <button class="admin-action" type="submit">Guardar configuración</button>
         <p id="guest-settings-feedback" role="status"></p>
@@ -731,7 +729,7 @@ async function loadVehicles() {
                 <td>${vehicle.activo ? 'Activo' : 'Inactivo'}</td>
                 <td class="admin-actions-cell">
                   ${!vehicle.asignado ? `<button class="admin-action" data-edit="${Number(vehicle.id_vehiculo)}" type="button">Editar</button>
-                  <button class="admin-secondary" data-exhibition="${Number(vehicle.id_vehiculo)}" data-enabled="${vehicle.es_exhibicion ? '1' : '0'}" type="button">${vehicle.es_exhibicion ? 'Quitar DEMO' : 'Habilitar DEMO'}</button>
+                  <button class="admin-secondary" data-exhibition="${Number(vehicle.id_vehiculo)}" data-enabled="${vehicle.es_exhibicion ? '1' : '0'}" type="button">${vehicle.es_exhibicion ? 'Deshabilitar exhibición' : 'Habilitar exhibición'}</button>
                   <button class="admin-danger" data-delete="${Number(vehicle.id_vehiculo)}" type="button">Eliminar</button>` : '<span class="admin-muted">Protegido por asignación</span>'}
                 </td>
               </tr>`).join('')}
@@ -1096,7 +1094,9 @@ async function renderAudit() {
           const data = await apiFetch(`/vehiculos/${button.dataset.history}/historial`);
           target.innerHTML = `
             <button class="admin-secondary" id="history-back" type="button">← Volver</button>
-            <pre class="admin-json">${escapeHTML(JSON.stringify(data, null, 2))}</pre>`;
+            <div class="admin-audit-heading"><div><p class="admin-eyebrow">REGISTRO DE ACTIVIDAD</p><h3>${escapeHTML(vehicles.find(v => Number(v.id_vehiculo) === Number(button.dataset.history))?.nombre || 'Vehículo #' + button.dataset.history)}</h3></div><span class="admin-status-pill">${Number(data.total || 0)} registros</span></div>
+            ${Array.isArray(data.movimientos) && data.movimientos.length ? `<div class="admin-table-wrap"><table class="admin-table admin-audit-table"><thead><tr><th>Registro</th><th>Comando</th><th>Código</th><th>Origen</th><th>Fecha y hora</th></tr></thead><tbody>${data.movimientos.map(m=>`<tr><td>#${escapeHTML(m.id_historial ?? '—')}</td><td><strong>${escapeHTML(m.comando || '—')}</strong></td><td>${escapeHTML(m.codigo ?? '—')}</td><td><span class="admin-status-pill">${escapeHTML(m.origen || '—')}</span></td><td>${escapeHTML(m.fecha_hora || '—')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="admin-empty-state"><i class="bi bi-clock-history" aria-hidden="true"></i><h3>Sin movimientos registrados</h3><p>El historial de este vehículo todavía está vacío.</p></div>'}
+            <p class="admin-muted">Últimos ${Number(data.limite || 10)} movimientos registrados. El registro no confirma ejecución física.</p>`;
           document.getElementById('history-back')?.addEventListener('click', renderAudit);
         } catch (error) {
           alert(error.message);
