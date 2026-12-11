@@ -1,0 +1,380 @@
+{
+  "model_sha256": "1c76a87f0d502e6e1a146212fb769c4ade49de8e7fc651d3106e179418039dba",
+  "sample_step_deg": 5,
+  "samples": 73,
+  "flagged_samples": 0,
+  "tested_pairs_per_pose": 44,
+  "rows": [
+    {
+      "yaw_deg": -180,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -175,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -170,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -165,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -160,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -155,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -150,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -145,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -140,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -135,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -130,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -125,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -120,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -115,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -110,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -105,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -100,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -95,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -90,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -85,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -80,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -75,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -70,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -65,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -60,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -55,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -50,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -45,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -40,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -35,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -30,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -25,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -20,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -15,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -10,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": -5,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 0,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 5,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 10,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 15,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 20,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 25,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 30,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 35,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 40,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 45,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 50,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 55,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 60,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 65,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 70,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 75,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 80,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 85,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 90,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 95,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 100,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 105,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 110,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 115,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 120,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 125,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 130,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 135,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 140,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 145,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 150,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 155,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 160,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 165,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 170,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 175,
+      "contacts": [],
+      "ground": []
+    },
+    {
+      "yaw_deg": 180,
+      "contacts": [],
+      "ground": []
+    }
+  ],
+  "limitations": [
+    "Rigid yaw only; arm pose fixed",
+    "Intentional turret/chassis interface excluded",
+    "Surface contacts only; no containment or continuous collision guarantee",
+    "No physical calibration"
+  ]
+}

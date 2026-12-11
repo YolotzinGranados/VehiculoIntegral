@@ -1,5 +1,6 @@
+import {matchesValidatedModel} from './turret.js';
 import {createTrackMarkers} from './track-markers.js?v=1';
-import {createLocalDemo} from './local-demo.js?v=1';
+import {createLocalDemo} from './local-demo.js?v=2';
 // Fase 2.2: visor y DEMO de traslación, sin API, WSS ni actuación física.
 const $ = id => document.getElementById(id);
 const stage = $('twin-stage');
@@ -14,7 +15,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 let engine, enginePromise, currentModel, frame = 0, generation = 0;
 let visible = false;
 let autoAttempted = false;
-let demo, basePosition, baseQuaternion, trackMarkers;
+let demo, basePosition, baseQuaternion, trackMarkers, turret, turretBase;
 function tell(message) { status.textContent = message; }
 function disposeObject(root) {
   const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -142,6 +143,7 @@ async function load(bufferPromise,name) {
         header.getUint32(16,true) !== 0x4e4f534a || jsonLength > buffer.byteLength-20) throw Error('Cabecera GLB inválida.');
     const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,jsonLength)));
     if ([...(json.buffers||[]),...(json.images||[])].some(x => x.uri && !x.uri.startsWith('data:'))) throw Error('El GLB debe ser autocontenido.');
+    const validatedTurret=await matchesValidatedModel(buffer).catch(()=>false);
     const gltf = await e.loader.parseAsync(buffer,'');
     pending = gltf.scene;
     if (request !== generation) {disposeObject(pending); return;}
@@ -167,7 +169,10 @@ async function load(bufferPromise,name) {
     baseQuaternion=currentModel.quaternion.clone();
     const compatible=['ejes_scad','chasis','torreta','boom','stick','bucket','oruga_izquierda','oruga_derecha'].every(n=>currentModel.getObjectByName(n));
     trackMarkers=compatible?createTrackMarkers(e.THREE,currentModel):null;
-    demo?.setReady(compatible);
+    turret=currentModel.getObjectByName('torreta');
+    turretBase=turret?.quaternion.clone();
+    demo?.setReady(compatible,validatedTurret&&Boolean(turret));
+    $('twin-turret-state').textContent=validatedTurret&&turret?'Plataforma DEMO habilitada · modelo V6 verificado':'Plataforma bloqueada · modelo no verificado';
     $('twin-track-visual').textContent=trackMarkers?'Bandas: marcadores móviles DEMO':'Bandas: sin animación para este modelo';
     placeholder.hidden = true;
     modelName.textContent = name;
@@ -210,6 +215,7 @@ if (stage && viewport && file) {
       currentModel.position.copy(basePosition).add(new THREE.Vector3(pose.x,0,pose.z));
       currentModel.quaternion.copy(baseQuaternion).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),pose.yaw));
       trackMarkers?.apply(pose.left,pose.right);
+      if(turret&&turretBase)turret.quaternion.copy(turretBase).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),pose.turret||0));
       const offset=currentModel.position.clone().sub(old);
       camera.position.add(offset);orbit.target.add(offset);orbit.update();
     }

@@ -604,7 +604,7 @@
 <details class="sensor-details"><summary>Catálogo y asociaciones disponibles</summary><ul id="sen-catalog" class="sensor-catalog"></ul></details><details class="sensor-details"><summary>Guía de gestos</summary><p>Desde neutral: inclina hacia atrás para avanzar, hacia enfrente para retroceder, a la izquierda para ir a la derecha y a la derecha para ir a la izquierda. En Control de pala usa las mismas inclinaciones: atrás sube, enfrente baja, izquierda gira la pala a la derecha y derecha gira la pala a la izquierda. Cambiar de modo desarma, solicita DETENER si está habilitado el envío físico y requiere calibrar nuevamente. Agita lateralmente tres impulsos alternos para luces. Si existe APAGAR_LUCES se usa; de otro modo LUCES alterna su estado. Suelta para detener.</p></details></article></div></section>
         <section id="digital-twin" class="panel-card twin-panel" aria-labelledby="twin-title">
           <header class="twin-heading">
-            <div><p class="eyebrow">GEMELO DIGITAL / FASE 2.3</p><h3 id="twin-title">Excavadora 970 TOP</h3></div>
+            <div><p class="eyebrow">GEMELO DIGITAL / FASE 2.4</p><h3 id="twin-title">Excavadora 970 TOP</h3></div>
             <span class="twin-mode">DEMO LOCAL · REAL BLOQUEADO</span>
           </header>
           <div class="twin-layout">
@@ -629,11 +629,14 @@
                   <button type="button" data-twin-drive="GIRAR_DERECHA" disabled>Derecha →</button>
                   <button type="button" data-twin-drive="RETROCEDER" disabled>↓ Retroceder</button>
                 </div>
+                <p class="eyebrow">DEMO · PLATAFORMA</p>
+                <div class="twin-drive-grid"><button style="grid-column:1" type="button" data-twin-drive="TORRETA_IZQUIERDA" disabled>↶ Girar plataforma</button><button style="grid-column:3" type="button" data-twin-drive="TORRETA_DERECHA" disabled>Girar plataforma ↷</button></div>
+                <p id="twin-turret-state" class="twin-note">Plataforma: esperando modelo verificado</p>
                 <button type="button" class="twin-secondary" id="twin-demo-reset" disabled>Restablecer pose virtual</button>
                 <p id="twin-demo-state" role="status">Carga un GLB V6 compatible</p>
                 <p id="twin-track-visual" class="twin-note">Bandas: esperando modelo compatible</p>
                 <p id="twin-track-state">Izq. 0 / Der. 0 mm/s (simulados)</p>
-                <p class="twin-note">Órdenes locales de hasta 1 s. Brazo, plataforma y cucharón bloqueados hasta validar colisiones. STOP virtual no detiene el vehículo físico.</p>
+                <p class="twin-note">Órdenes locales de hasta 1 s. Brazo y cucharón bloqueados. Plataforma solo para el V6 verificado; recorrido muestreado, no certificado. STOP virtual no detiene el vehículo físico.</p>
               </div>
               <label class="twin-file-label" for="twin-file">Abrir GLB local (alternativa)</label>
               <input id="twin-file" type="file" accept=".glb,model/gltf-binary">
@@ -665,5 +668,5 @@
     </footer>
   </div>
 
-<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js"></script><script type="module" src="./assets/js/twin/panel.js?v=5"></script></body>
+<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js"></script><script type="module" src="./assets/js/twin/panel.js?v=6"></script></body>
 </html>

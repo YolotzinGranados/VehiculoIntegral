@@ -21,3 +21,6 @@ Botones independientes del control físico: AVANZAR, RETROCEDER, GIRAR_IZQUIERDA
 
 ## Fase 2.3 — representación de bandas
 Marcadores instanciados que recorren una cápsula sobre cada oruga V6, con desplazamientos acumulados independientes y sentidos opuestos en giro diferencial. Se verifica la dimensión local de las mallas antes de añadir marcadores. La geometría original permanece fija; no es una sustitución mecánica de las cadenas ni una validación de contacto. La pose y los marcadores se restablecen con el botón DEMO. Brazos y pistones permanecen bloqueados. Pruebas de periodicidad y signos en tests/twin-tracks.test.js.
+
+## Fase 2.4 — plataforma DEMO
+Giro local de la torreta sobre Z de SCAD, con brazos fijos. SHA-256 obligatorio del GLB V6 ensayado. Velocidad ilustrativa 30 grados/s, máximo un segundo por orden, mismo STOP y exclusión mutua que desplazamiento. Barrido de 73 posiciones, 44 pares por posición, sin contactos superficiales ni suelo en las muestras; interfaz torreta/chasis excluida, sin garantía continua ni calibración física. Scripts y reporte en tools/twin-validation (Python, numpy, trimesh). No se habilitan los brazos ni REAL. GLB aún no publicado.

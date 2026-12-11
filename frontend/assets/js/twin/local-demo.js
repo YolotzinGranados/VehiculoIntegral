@@ -1,3 +1,4 @@
+import {isTurretCommand,stepTurret} from './turret.js';
 import {initialPose,stepPose,trackSpeeds,MAX_DURATION} from './drive.js';
 export function createLocalDemo({root,render,applyPose,canRun}) {
   const buttons=[...root.querySelectorAll('[data-twin-drive]')];
@@ -6,13 +7,13 @@ export function createLocalDemo({root,render,applyPose,canRun}) {
   const last=root.querySelector('#twin-demo-last');
   const poseLabel=root.querySelector('#twin-pose');
   const tracks=root.querySelector('#twin-track-state');
-  let ready=false,pose=initialPose(),active=null,frame=0,deadline=0,previous=0;
+  let turretReady=false,ready=false,pose={...initialPose(),turret:0},active=null,frame=0,deadline=0,previous=0;
   function showTracks(command) {
-    const [l,r]=trackSpeeds(command);
+    const [l,r]=trackSpeeds(command)||[0,0];
     tracks.textContent='Izq. '+Math.round(l*1000)+' / Der. '+Math.round(r*1000)+' mm/s (simulados)';
   }
   function sync() {
-    buttons.forEach(b=>{b.disabled=b.dataset.twinDrive==='DETENER'?!ready:(!ready||Boolean(active));});
+    buttons.forEach(b=>{b.disabled=b.dataset.twinDrive==='DETENER'?!ready:(!ready||Boolean(active)||(isTurretCommand(b.dataset.twinDrive)&&!turretReady));});
     reset.disabled=!ready;
     poseLabel.textContent=ready?'Simulada · brazos fijos':'Estática · no validada';
   }
@@ -30,17 +31,18 @@ export function createLocalDemo({root,render,applyPose,canRun}) {
     if(!ready||!canRun()||document.hidden) {stop('DEMO detenida por cambio de vista');return;}
     if(now>=deadline) {stop('Duración DEMO completada');return;}
     try {
-      const result=stepPose(pose,active,Math.max(0,now-previous)/1000);
+      const dt=Math.max(0,now-previous)/1000;
+      const result=isTurretCommand(active)?{pose:{...pose,turret:stepTurret(pose.turret,active,dt)},limited:false}:stepPose(pose,active,dt);
       previous=now;
       if(result.limited) {stop('Límite de desplazamiento DEMO');return;}
-      pose=result.pose;
+      pose={...pose,...result.pose};
       applyPose(pose);render();
       frame=requestAnimationFrame(tick);
     } catch {stop('Error en la simulación local');}
   }
   function start(command) {
     if(command==='DETENER') {last.textContent='DETENER';stop();return;}
-    if(!ready||active||!canRun()||document.hidden||!trackSpeeds(command)) return;
+    if(!ready||active||!canRun()||document.hidden||(!trackSpeeds(command)&&!(turretReady&&isTurretCommand(command)))) return;
     active=command;last.textContent=command;state.textContent='Movimiento local · máximo 1 s';
     showTracks(command);sync();
     previous=performance.now();deadline=previous+MAX_DURATION*1000;
@@ -49,7 +51,7 @@ export function createLocalDemo({root,render,applyPose,canRun}) {
   buttons.forEach(b=>b.addEventListener('click',()=>start(b.dataset.twinDrive)));
   reset.addEventListener('click',()=>{
     if(!ready)return;
-    stop('Pose DEMO restablecida');pose=initialPose();applyPose(pose);render();last.textContent='—';
+    stop('Pose DEMO restablecida');pose={...initialPose(),turret:0};applyPose(pose);render();last.textContent='—';
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden) stop('DEMO detenida por pérdida de visibilidad');});
   window.addEventListener('blur',()=>stop('DEMO detenida por pérdida de foco'));
@@ -57,5 +59,5 @@ export function createLocalDemo({root,render,applyPose,canRun}) {
   document.addEventListener('click',event=>{if(event.target.closest?.('.view-tabs [role="tab"]'))stop('DEMO detenida al cambiar de panel');},true);
   document.addEventListener('keydown',event=>{if(event.target.closest?.('.view-tabs [role="tab"]')&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key))stop('DEMO detenida al cambiar de panel');},true);
   sync();
-  return {stop,setReady(value){stop(value?'DEMO preparada':'Carga un modelo V6 compatible');ready=Boolean(value);pose=initialPose();last.textContent='—';sync();}};
+  return {stop,setReady(value,validatedTurret=false){stop(value?'DEMO preparada':'Carga un modelo V6 compatible');ready=Boolean(value);turretReady=ready&&validatedTurret;pose={...initialPose(),turret:0};last.textContent='—';sync();}};
 }
