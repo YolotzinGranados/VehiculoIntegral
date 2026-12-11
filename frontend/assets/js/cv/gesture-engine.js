@@ -34,7 +34,8 @@ export function leftGesture(f,neutral,previous,cfg=CONFIG){
 export function rightGesture(f,previous,cfg=CONFIG){
  if(!f)return null;
  if(fist(f))return 'PUNO';
- if(f.fingers==='1111'&&f.pinch>cfg.pinchOff)return 'NEUTRO';
+ // Permit one intermediate finger only for the non-moving neutral pose.
+ if(/^[1?]{4}$/.test(f.fingers)&&openPalm(f)&&f.pinch>cfg.pinchOff)return 'NEUTRO';
  if(f.pinch<=(previous==='VELOCIDAD'?cfg.pinchOff:.36)&&f.fingers.slice(1)==='111')return 'VELOCIDAD';
  if(f.fingers.includes('?'))return null;
  if(f.fingers==='0000'&&f.thumb>1.05&&Math.abs(f.thumbX)>.45&&Math.abs(f.thumbX)>1.25*Math.abs(f.thumbY))return f.thumbX<0?'PALA_IZQUIERDA':'PALA_DERECHA';

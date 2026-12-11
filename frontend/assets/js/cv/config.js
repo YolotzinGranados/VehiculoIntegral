@@ -1,5 +1,5 @@
 export const CONFIG = Object.freeze({
-  fps:15, stability:250, loss:200,
+  fps:15, stability:250, loss:200, idleTransitionMs:1200,
   tiltOn:18, tiltOff:11, axisRatio:1.5, pinchOn:.30, pinchOff:.42, handScore:.75, angleOpen:140, angleClosed:130,
   neutralFrames:12, eventWindow:8000, pingMs:10000, pongMs:22000, reconnect:[1000,2000,4000,8000,15000],
   media:'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs',

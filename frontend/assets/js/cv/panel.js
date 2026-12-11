@@ -1,12 +1,12 @@
 import {Camera} from './camera.js';
 import {HandTracker} from './hand-tracker.js';
-import {features,interpret,calibration,openPalm} from './gesture-engine.js';
+import {features,interpret,calibration,openPalm,diagnostics} from './gesture-engine.js';
 import {CONFIG} from './config.js';
 import {AutoArm,trackingLossAction,canResumeAfterStop} from './auto-arm.js';
 const auto=new AutoArm(CONFIG.stability,CONFIG.loss);
 let resumingAfterStop=false, enabled=false;
 const $=id=>document.getElementById('cv-'+id);
-const say=(id,value)=>{$(id).textContent=value;};
+const say=(id,value)=>{const el=$(id),text=String(value);if(el&&el.textContent!==text)el.textContent=text;};
 let stopPending=false, lastRequest=null, toggleLatch=null, reconnectPending=false, idleAmbiguousSince=null;
 const toggles=new Set(['LUCES','MUTE','VELOCIDAD']);
 let bridge=null,armed=false,moving=false,pending=false,neutralSeen=false,candidate=null,since=0,controlEpoch=0,powerPending=false;
@@ -58,11 +58,13 @@ function frame(hands,ts,aspect){
   say('right',result.right??(r?'No clasificada':'Sin seguimiento'));
   say('gesture',result.command??'Sin gesto válido');
   say('diagnostic',result.reason||'Gesto clasificado');
+  if($('details')?.open){say('left-detail',diagnostics(l,neutral));say('right-detail',diagnostics(r));}
   if(result.command&&result.command!=='NEUTRO'){const c=bridge?.context().commands?.find(c=>c.nombre===result.command);say('mapping',c?'ID '+c.id_comando+' · código '+c.codigo:'Comando no disponible en el catálogo');}else say('mapping','—');
   // A held STOP gesture or absent hands cannot rearm: AutoArm requires fresh neutral.
   // A lost control session still cancels automatic rearm.
   if(resumingAfterStop&&!bridge?.context().ready)void disarm('Control deshabilitado: conexión o autorización perdida');
   if(enabled&&!armed&&auto.observe(result.command,ts,canArm()))arm(true);
+  if(enabled&&!armed&&auto.pending&&!stopPending){say('gate',result.command==='NEUTRO'?'Confirmando neutral estable…':'Muestra una palma abierta antes del siguiente comando.');}
   processGesture(result.command,ts,Boolean(l||r));
 }
 async function start(){
@@ -185,11 +187,11 @@ function processGesture(command,ts,handVisible){
     candidate=null;
     if(toggleLatch)neutralSeen=false;
     if(idleAmbiguousSince===null)idleAmbiguousSince=ts;
-    if(ts-idleAmbiguousSince>700)neutralSeen=false;
+    if(ts-idleAmbiguousSince>CONFIG.idleTransitionMs)neutralSeen=false;
     say('gate',neutralSeen?'Transición de gesto; sin enviar.':'Muestra neutral para iniciar una orden.');
     return;
   }
-  if(idleAmbiguousSince!==null&&ts-idleAmbiguousSince>700)neutralSeen=false;
+  if(idleAmbiguousSince!==null&&ts-idleAmbiguousSince>CONFIG.idleTransitionMs)neutralSeen=false;
   idleAmbiguousSince=null;
   if(command==='NEUTRO'){
     if(toggleLatch&&!moving){if(pending)return;toggleLatch=null;candidate=null;neutralSeen=false;}
@@ -201,7 +203,7 @@ function processGesture(command,ts,handVisible){
   if(toggleLatch){if(command!==toggleLatch&&!pending)void disarm('Vuelve a neutral antes de otro comando',false,true);return;}
   if(moving||pending){if(candidate!==command)void disarm('Cambio de gesto: solicitando DETENER',false,true);return;}
   if(!neutralSeen){say('gate','No enviado: vuelve a neutral.');return;}
-  if(candidate!==command){candidate=command;since=ts;return;}
+  if(candidate!==command){candidate=command;since=ts;say('gate','Confirmando gesto '+command+'…');return;}
   if(ts-since<CONFIG.stability){say('gate','Mantén el gesto estable.');return;}
   if(bridge.context().busy){say('gate','Despachador ocupado.');return;}
   say('gate','Enviando al despachador compartido.');
