@@ -311,6 +311,7 @@ const websocketClient = new WebSocketClient(socketUrl(vehicleId), {
 
   onState: (state) => {
     connectivityController.setWebSocketState(state);
+    document.dispatchEvent(new CustomEvent('iot:twin-connection',{detail:{state,vehicleId}}));
     monitorView.setConnection(state);
 
     if (state !== 'online') {
@@ -589,6 +590,8 @@ function handleWebSocketMessage(message) {
     return;
   }
 
+  if (!switchingVehicle) document.dispatchEvent(new CustomEvent('iot:twin-event',{detail:message}));
+
   if (message.tipo === 'dispositivo_configurando') {
     espReadyForVehicle = false;
     setText($('#vehicle-feedback'), `Configurando ESP8266 para el vehículo #${vehicleId}…`);
@@ -798,6 +801,7 @@ function bindVehicleSelection() {
     }
 
     switchingVehicle = true;
+    document.dispatchEvent(new CustomEvent('iot:twin-vehicle',{detail:{id:null}}));
     input.disabled = true;
     submit.disabled = true;
 
@@ -827,6 +831,7 @@ function bindVehicleSelection() {
     closeSolPanel();
     $('#tab-control').click();
     vehicleId = id;
+    document.dispatchEvent(new CustomEvent('iot:twin-vehicle',{detail:{id:vehicleId}}));
     monitorView.setVehicle(id);
     vehicleApi.vehicleId = id;
     commandApi.vehicleId = id;
@@ -863,7 +868,9 @@ function bindVehicleSelection() {
 }
 
 async function init() {
+  document.dispatchEvent(new CustomEvent('iot:twin-vehicle',{detail:{id:vehicleId}}));
   window.__CONTROL_IOT_SHUTDOWN__ = () => {
+    document.dispatchEvent(new CustomEvent('iot:twin-vehicle',{detail:{id:null}}));
     closeSensorial();
     closeCvPanel();
     closeSolPanel();

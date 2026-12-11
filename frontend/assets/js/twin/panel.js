@@ -1,6 +1,7 @@
+import {createTwinEventFilter} from './event-sync.js?v=1';
 import {matchesValidatedModel} from './turret.js';
 import {createTrackMarkers} from './track-markers.js?v=1';
-import {createLocalDemo} from './local-demo.js?v=2';
+import {createLocalDemo} from './local-demo.js?v=3';
 // Fase 2.2: visor y DEMO de traslación, sin API, WSS ni actuación física.
 const $ = id => document.getElementById(id);
 const stage = $('twin-stage');
@@ -218,6 +219,40 @@ if (stage && viewport && file) {
       if(turret&&turretBase)turret.quaternion.copy(turretBase).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),pose.turret||0));
       const offset=currentModel.position.clone().sub(old);
       camera.position.add(offset);orbit.target.add(offset);orbit.update();
+    }
+  });
+  const filter=createTwinEventFilter();
+  const follow=$('twin-follow');
+  const connection=$('twin-wss-state');
+  const lastEvent=$('twin-wss-command');
+  const source=$('twin-wss-source');
+  let selected=null,online=false;
+  function select(id){
+    selected=Number(id)||null;online=false;filter.select(selected);
+    follow.checked=false;follow.disabled=true;demo.setFollow(false);demo.resetPose();
+    connection.textContent='Desconectado';lastEvent.textContent='—';source.textContent='—';
+  }
+  document.addEventListener('iot:twin-vehicle',e=>select(e.detail?.id));
+  document.addEventListener('iot:twin-connection',e=>{
+    const id=Number(e.detail?.vehicleId)||null;
+    if(id!==selected)select(id);
+    online=e.detail?.state==='online'&&selected!==null;
+    filter.connection(online?'online':'offline');
+    connection.textContent=online?'Conectado · vehículo '+selected:'Desconectado';
+    follow.disabled=!online;
+    if(!online){follow.checked=false;demo.setFollow(false);}
+  });
+  follow.addEventListener('change',()=>demo.setFollow(online&&follow.checked));
+  document.addEventListener('iot:twin-event',e=>{
+    const event=filter.accept(e.detail);
+    if(!event)return;
+    if(event.kind==='snapshot'){lastEvent.textContent=event.command;source.textContent='Estado inicial · no reproducido';return;}
+    if(event.kind==='stop'){if(follow.checked)demo.stop('Seguimiento detenido por evento WSS');return;}
+    lastEvent.textContent=event.command||'—';
+    source.textContent=event.source+' · '+(event.demo?'evento DEMO':'registro recibido; ejecución física no confirmada');
+    if(follow.checked){
+      if(event.animated)demo.receive(event.command);
+      else demo.stop('Comando recibido · animación no disponible');
     }
   });
   const observer = new IntersectionObserver(entries => {
