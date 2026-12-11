@@ -13,7 +13,7 @@ let proposal = null, ready = false, busy = false, interpreting = false;
 let audioContext = null, waveFrame = 0;
 let voiceSession = false, requestingMic = false;
 let proposalExecutable = false;
-let directVoice = false, directEpoch = 0;
+let directVoice = false, directEpoch = 0, powerPending = false;
 const directNames = new Set(["AVANZAR","RETROCEDER","IZQUIERDA","DERECHA","GIRAR_IZQUIERDA","GIRAR_DERECHA","SUBIR_BRAZO","BAJAR_BRAZO","SUBIR_PALA","BAJAR_PALA","PALA_IZQUIERDA","PALA_DERECHA","ABRIR_PALA","CERRAR_PALA","DETENER","DETENER_TODO"]);
 function directCommand(result, catalog) {
   if(result?.valido!==true || !directNames.has(result.comando)) return null;
@@ -663,6 +663,22 @@ function customerCanExecute(name, context = customerContext()) {
   if (name === "DETENER" || name === "DETENER_TODO") return context.stopReady === true;
   return context.ready === true;
 }
+function customerBlockReason(ctx) {
+  if (!ctx) return "Sesión no disponible";
+  if (!ctx.apiReady) return "API no disponible";
+  if (!ctx.rdsReady) return "RDS no disponible según CONTROL";
+  if (!ctx.vehicleActive) return "Vehículo no activo";
+  if (!ctx.espReady) return "ESP8266 no lista para el vehículo";
+  if (!ctx.stopAvailable) return "Falta DETENER en el catálogo";
+  if (!ctx.powerAvailable && !ctx.powerEnabled) return "Falta ENCENDIDO en el catálogo";
+  if (ctx.demoActive) return "DEMO activa";
+  if (ctx.busy) return "Control ocupado";
+  if (!ctx.powerEnabled) return "Control deshabilitado";
+  return "";
+}
+function dispatchState(message) {
+  if(nativeRoot && $("solDispatchState")) $("solDispatchState").textContent=message;
+}
 function refreshVoiceControls() {
   $("recordButton").disabled = !voiceAvailable();
   const canExecute = customerMode ? customerCanExecute(proposal?.comando) : ready;
@@ -671,13 +687,18 @@ function refreshVoiceControls() {
   $("confirmButton").textContent = "Confirmar y ejecutar";
   $("rejectButton").textContent = proposalExecutable && canExecute ? "Descartar" : "Cerrar propuesta";
   if(nativeRoot && $("directVoice")) {
-    const available=voiceAvailable() && customerContext()?.ready===true && solMode==="active";
+    const available=voiceAvailable() && customerContext()?.ready===true && solMode==="active" && !powerPending;
     if(!available && directVoice) disarmDirectVoice();
-    $("directVoice").disabled=!available;
+    $("directVoice").disabled=!available || powerPending;
   }
   if(customerMode && $("controlPowerState")) {
     const ctx = customerContext();
-    $("controlPowerState").textContent = !ctx ? "Sin sesión" : ctx.powerEnabled ? "Control habilitado" : "Control apagado · di «alternar encendido» y confirma";
+    const reason=customerBlockReason(ctx);
+    $("controlPowerState").textContent = reason || "Control habilitado";
+    if(nativeRoot && $("solPowerButton")){
+      $("solPowerButton").textContent=powerPending?"Procesando…":ctx?.powerEnabled?"Deshabilitar control vehicular":"Habilitar control vehicular";
+      $("solPowerButton").disabled=powerPending || busy || !voiceAvailable() || !ctx?.powerReady || !ctx?.powerAvailable;
+    }
   }
 }
 function revokeVoiceSession() {
@@ -763,7 +784,7 @@ async function startCustomerSession(){
   const ctx=customerContext();
   if(!ctx?.token||!Number.isSafeInteger(ctx.vehicleId)){status("Sesión no disponible","Abre SOL desde CONTROL.");return;}
   if(voiceSession && token===ctx.token && VEHICLE_ID===ctx.vehicleId)return;
-  resetCustomerLatest();
+  resetCustomerLatest(); dispatchState("Sin órdenes enviadas en esta sesión.");
   VEHICLE_ID=ctx.vehicleId; token=ctx.token; $("vehicleName").textContent=ctx.name||"Vehículo "+VEHICLE_ID;
   $("connectButton").disabled=true;
   try{
@@ -798,6 +819,20 @@ if(customerMode){
   $("connectButton").textContent="Conectar SOL";
   $("detailText").textContent="Se utiliza la sesión de CONTROL y el vehículo seleccionado.";
   if(nativeRoot){
+    $("solPowerButton").addEventListener("click",async()=>{
+      const ctx=customerContext();
+      if(powerPending||busy||!voiceAvailable()||!ctx?.powerReady||!ctx?.powerAvailable)return;
+      if(!window.confirm(ctx.powerEnabled?"¿Deshabilitar el control y solicitar apagado?":"¿Enviar ENCENDIDO al vehículo? Comprueba que la zona esté despejada y que el estado físico permita alternar el encendido."))return;
+      disarmDirectVoice(); clearSolProposal(); powerPending=true; refreshVoiceControls();
+      dispatchState("Enviando ENCENDIDO por CONTROL…");
+      try{
+        const result=await customerBridge.togglePower(ctx.powerEnabled);
+        dispatchState("API aceptó ENCENDIDO · RDS registrado · clientes WSS notificados: "+result.clientes_notificados+" · sin confirmación física.");
+        void loadRdsHistory();void refreshCustomerLatest();
+        $("recordStatus").textContent=ctx.powerEnabled?"Control deshabilitado.":"Control habilitado. Di «Hola Sol» y activa el control directo.";
+      }catch(error){dispatchState("No se confirmó ENCENDIDO: "+error.message);$("recordStatus").textContent=error.message;}
+      finally{powerPending=false;refreshVoiceControls();refreshStopControl();}
+    });
     $("directVoice").addEventListener("change",()=>{
       const box=$("directVoice");
       directEpoch++;
@@ -945,20 +980,23 @@ function refreshStopControl() {
   $("stopButton").disabled = !(customerMode ? customerCanExecute("DETENER") : ready) || !stopCommand;
 }
 async function sendCommand(command, isStop = false) {
-  if (guestSessionId || !token || !(customerMode ? customerCanExecute(command.nombre) : ready) || (!isStop && busy)) {
-    if(customerMode) status("Orden bloqueada","Verifica el encendido, la conexión y los permisos del vehículo.");
+  if (guestSessionId || !token || !(customerMode ? customerCanExecute(command.nombre) : ready) || (!isStop && (busy || powerPending))) {
+    if(customerMode){const reason=customerBlockReason(customerContext())||"Orden pendiente o sesión no disponible";dispatchState("Bloqueada antes de enviar: "+reason);status("Orden bloqueada",reason);}
     return;
   }
   if (!isStop) { busy = true; refreshVoiceControls(); }
   try {
     if(customerMode){
+      dispatchState("Enviando "+command.nombre+" mediante API de CONTROL…");
       const result=await customerBridge.command(command);
       if(result?.ignored || result?.duplicate) throw Error("Orden no enviada; existe otra operación pendiente.");
       void loadRdsHistory();void refreshCustomerLatest();
       if(Number.isInteger(result?.clientes_notificados)){
+        dispatchState("API aceptó "+command.nombre+" · RDS registrado · clientes WSS notificados: "+result.clientes_notificados+" · sin confirmación física.");
         status("Orden aceptada por API", "Clientes WSS notificados: "+result.clientes_notificados+". Sin confirmación física.");
         $("recordStatus").textContent="API aceptó "+command.nombre+" · clientes WSS: "+result.clientes_notificados;
       }else{
+        dispatchState("CONTROL procesó la solicitud; sin confirmación de registro o envío individual.");
         status("Solicitud procesada por CONTROL","Sin confirmación de envío individual a la ESP.");
         $("recordStatus").textContent="Solicitud procesada; consulta el estado del vehículo.";
       }
@@ -977,7 +1015,7 @@ async function sendCommand(command, isStop = false) {
     }
   } catch (e) {
     status("No se pudo enviar la orden", e.message);
-    if(customerMode){disarmDirectVoice();$("recordStatus").textContent=e.message+" · Control directo desactivado; no se reintentará automáticamente.";}
+    if(customerMode){dispatchState("Orden sin confirmación: "+e.message);disarmDirectVoice();$("recordStatus").textContent=e.message+" · Control directo desactivado; no se reintentará automáticamente.";}
   } finally {
     if (!isStop) { busy = false; controlsEnabled(ready); refreshStopControl(); }
   }

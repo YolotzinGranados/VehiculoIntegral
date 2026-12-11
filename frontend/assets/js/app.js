@@ -58,7 +58,15 @@ async function openSolPanel() {
       powerReady:hasApiControlAccess() && Boolean(stopCommand) && !demoController.isActive() && !dispatcher.isBusy(),
       stopReady:!switchingVehicle && vehicleActive && Boolean(stopCommand),
       powerEnabled:manualControlEnabled, demoActive:demoController.isActive(),
+      apiReady, rdsReady, espReady:espReadyForVehicle, vehicleActive,
+      powerAvailable:activeCatalog.some(c=>c.nombre==='ENCENDIDO'), stopAvailable:Boolean(stopCommand),
+      busy:dispatcher.isBusy() || manualControlActive(),
       demoOrder:demoController.currentOrder, demoTotal:demoController.total } : null,
+    async togglePower(expected) {
+      check();
+      if (manualControlEnabled !== expected) throw new Error('El estado de control cambió; vuelve a comprobarlo.');
+      return toggleControlPower(activeCatalog.find(c=>c.nombre==='ENCENDIDO'));
+    },
     async command(proposal) {
       check();
       const c = activeCatalog.find(c => c.id_comando === proposal.id_comando && c.nombre === proposal.nombre && c.codigo === proposal.codigo);
@@ -85,7 +93,7 @@ async function openSolPanel() {
     root.append(css, native, $('#sol-native-template').content.cloneNode(true));
   }
   try {
-    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-5').catch(error=>{solLoad=null;throw error;});
+    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-6').catch(error=>{solLoad=null;throw error;});
     await solLoad;
     if (allowed()) await window.__SOL_NATIVE_API__.connect();
   } catch (error) {
