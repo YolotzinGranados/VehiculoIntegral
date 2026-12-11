@@ -38,7 +38,7 @@ export class CommandController {
   }
 
   stop(reason, force = false) {
-    const hadControl = this.armed || Boolean(this.active);
+    const hadControl = this.armed || Boolean(this.active) || Boolean(this.pending);
     this.armed = false;
     this.active = null;
     if (!hadControl && !force) return;
@@ -51,7 +51,10 @@ export class CommandController {
 
   dispatch(command, stop) {
     if (stop) this.stopping = true;
-    const operation = Promise.resolve().then(() => this.send(command, stop));
+    // Invoke immediately so a subsequent stop reaches the shared priority queue in order.
+    let operation;
+    try { operation = Promise.resolve(this.send(command, stop)); }
+    catch (error) { operation = Promise.reject(error); }
     if (!stop) this.pending = operation;
     const sequence = this.sequence = (this.sequence ?? 0) + 1;
     this.report('request', command);

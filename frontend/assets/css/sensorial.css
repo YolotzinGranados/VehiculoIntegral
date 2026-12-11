@@ -37,3 +37,5 @@
 .sensor-sliders label{display:grid;grid-template-columns:4rem 1fr;gap:.5rem;margin:.6rem 0}.sensor-sliders input{width:100%;accent-color:var(--sen-yellow)}
 @media(max-width:760px){.sensor-grid{grid-template-columns:1fr}.sensor-connectivity{grid-template-columns:repeat(2,minmax(0,1fr))}.control-navigation .view-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.control-navigation .view-tabs button{font-size:.8rem}}
 @media(max-width:400px){.sensor-mechanisms{grid-template-columns:repeat(2,minmax(0,1fr))}.sensor-reading{padding:.5rem}.control-navigation .view-tabs button{gap:.25rem;font-size:.72rem}.sensor-link{padding:.6rem}}
+
+.sensor-catalog{padding-left:1.1rem;margin:.8rem 0;font-size:.8rem}.sensor-catalog li{margin:.35rem 0;color:#b2c0cb}.sensor-catalog li[data-available=true]{color:#43d69b}
