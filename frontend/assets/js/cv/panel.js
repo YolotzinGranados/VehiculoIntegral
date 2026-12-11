@@ -4,7 +4,7 @@ import {features,interpret,calibration,openPalm} from './gesture-engine.js';
 import {CONFIG} from './config.js';
 const $=id=>document.getElementById('cv-'+id);
 const say=(id,value)=>{$(id).textContent=value;};
-let stopPending=false, lastRequest=null, toggleLatch=null, reconnectPending=false;
+let stopPending=false, lastRequest=null, toggleLatch=null, reconnectPending=false, idleAmbiguousSince=null;
 const toggles=new Set(['LUCES','MUTE','VELOCIDAD']);
 let bridge=null,armed=false,moving=false,pending=false,neutralSeen=false,candidate=null,since=0,controlEpoch=0,powerPending=false;
 export const cvEngaged=()=>armed||moving||pending||powerPending||stopPending;
@@ -41,7 +41,7 @@ function frame(hands,ts,aspect){
   say('gesture',result.command??'Sin gesto válido');
   say('diagnostic',result.reason||'Gesto clasificado');
   if(result.command&&result.command!=='NEUTRO'){const c=bridge?.context().commands?.find(c=>c.nombre===result.command);say('mapping',c?'ID '+c.id_comando+' · código '+c.codigo:'Comando no disponible en el catálogo');}else say('mapping','—');
-  processGesture(result.command,ts);
+  processGesture(result.command,ts,Boolean(l||r));
 }
 async function start(){
   if(running||starting||document.hidden||document.getElementById('view-cv').hidden)return;
@@ -65,7 +65,7 @@ if($('video')){
   $('refresh').onclick=()=>bridge?.refresh();
   $('reconnect').onclick=async()=>{if(!bridge||reconnectPending||cvEngaged())return;reconnectPending=true;try{await bridge.reconnect();}catch(e){say('diagnostic','WSS: '+e.message);}finally{reconnectPending=false;}};
   $('power').onclick=async()=>{if(!bridge||powerPending)return;powerPending=true;try{await bridge.power();say('control','Encendido aceptado; habilita gestos.');}catch(e){say('control',e.message);}finally{powerPending=false;}};
-  $('arm').onclick=()=>{if(armed){void disarm('Desarmado por usuario');return;}if(!canArm())return;armed=true;controlEpoch++;neutralSeen=false;candidate=null;toggleLatch=null;say('control','Armado: muestra una palma abierta en neutral.');};
+  $('arm').onclick=()=>{if(armed){void disarm('Desarmado por usuario');return;}if(!canArm())return;armed=true;controlEpoch++;neutralSeen=false;candidate=null;toggleLatch=null;idleAmbiguousSince=null;say('control','Armado: muestra una palma abierta en neutral.');};
   $('stop').onclick=()=>void disarm('Parada solicitada',true);
   window.addEventListener('offline',()=>void disarm('Red desconectada'));
   setInterval(()=>{
@@ -79,22 +79,51 @@ if($('video')){
     $('reconnect').disabled=reconnectPending||cvEngaged()||c.ws==='online'||c.ws==='connecting'||c.ws==='reconnecting';
     say('ws-detail',c.wsDetail||'Sin incidencias reportadas');
     $('arm').disabled=!armed&&!canArm();$('arm').textContent=armed?'Deshabilitar gestos':'Habilitar gestos';
+    if(!armed)say('arm-reason',armReason(c));else say('arm-reason','Gestos habilitados; no se repiten automáticamente.');
     if(!armed&&!moving&&!pending&&!stopPending && !$('arm').disabled && $('control').textContent==='Nueva calibración')say('control','Listo para habilitar');
     if(armed&&!c.ready)void disarm('Conexión o autorización perdida');
     if(running&&performance.now()-last>CONFIG.loss){previous={};if(samples!==null)samples=[];for(const id of ['left','right','gesture'])say(id,'Sin seguimiento');if(armed)void disarm('Sin fotogramas');}
   },100);
 }
 
-function canArm(){const c=bridge?.context();return running&&samples===null&&performance.now()-last<=CONFIG.loss&&c?.ready&&!c.busy&&!pending&&!moving&&!stopPending&&!powerPending&&!reconnectPending;}
+function armReason(c=bridge?.context()){
+  if(!c)return 'Inicializando sesión.';
+  if(!c.authorized)return 'Inicia sesión de nuevo.';
+  if(c.ws!=='online')return 'WebSocket no conectado; usa Reconectar WebSocket.';
+  if(!c.esp)return 'ESP8266 no ha confirmado el vehículo seleccionado.';
+  if(c.api!=='online'||c.rds!=='online')return 'Verifica API y RDS.';
+  if(!c.power)return 'Enciende el vehículo.';
+  if(!c.ready)return 'Control ocupado, vehículo no disponible o falta DETENER.';
+  if(!running)return 'Activa la cámara.';
+  if(samples!==null)return 'Completa la calibración izquierda.';
+  if(performance.now()-last>CONFIG.loss)return 'Esperando fotogramas de cámara.';
+  if(c.busy||pending||moving||stopPending||powerPending||reconnectPending)return 'Esperando que termine la orden anterior.';
+  return 'Listo para habilitar gestos.';
+}
+function canArm(){return armReason()==='Listo para habilitar gestos.';}
 async function disarm(reason,force=false){
   say('gate',reason);
-  const mustStop=moving||pending||force;armed=false;neutralSeen=false;candidate=null;toggleLatch=null;controlEpoch++;say('control',reason);
+  const mustStop=moving||pending||force;armed=false;neutralSeen=false;candidate=null;toggleLatch=null;idleAmbiguousSince=null;controlEpoch++;say('control',reason);
   if(mustStop&&bridge&&!stopPending){moving=false;stopPending=true;try{const result=await bridge.stop();if(result?.comando==='DETENER')say('accepted','DETENER registrado · código '+result.codigo);else if(result?.alreadyStopped)say('accepted','DETENER ya registrado');else say('control','Parada solicitada; registro no confirmado.');}catch(e){say('control','PARADA NO CONFIRMADA: '+e.message);}finally{stopPending=false;}}
 }
-function processGesture(command,ts){
-  if(!armed){if(command&&command!=='NEUTRO')say('gate','No enviado: habilita gestos y muestra neutral.');return;}
+function processGesture(command,ts,handVisible){
+  if(!armed)return;
   if(!bridge.context().ready){void disarm('Control no disponible');return;}
-  if(!command||command==='DETENER'){void disarm(command==='DETENER'?'Gesto DETENER':'Seguimiento perdido o ambiguo',command==='DETENER');return;}
+  if(command==='DETENER'){void disarm('Gesto DETENER',true);return;}
+  if(!command){
+    // Nunca tolerar ambigüedad durante una orden activa. En reposo, permitir
+    // la transición natural de dedos sin enviar nada ni desarmar al instante.
+    if(moving||pending){void disarm('Seguimiento perdido o ambiguo');return;}
+    if(!handVisible){void disarm('Seguimiento perdido');return;}
+    candidate=null;
+    if(toggleLatch)neutralSeen=false;
+    if(idleAmbiguousSince===null)idleAmbiguousSince=ts;
+    if(ts-idleAmbiguousSince>700)neutralSeen=false;
+    say('gate',neutralSeen?'Transición de gesto; sin enviar.':'Muestra neutral para iniciar una orden.');
+    return;
+  }
+  if(idleAmbiguousSince!==null&&ts-idleAmbiguousSince>700)neutralSeen=false;
+  idleAmbiguousSince=null;
   if(command==='NEUTRO'){
     if(toggleLatch&&!moving){if(pending)return;toggleLatch=null;candidate=null;neutralSeen=false;}
     if(moving||pending){void disarm('Neutral: parada y rearme requerido');return;}
@@ -112,7 +141,7 @@ function processGesture(command,ts){
   const id=controlEpoch;pending=true;moving=!toggles.has(command);if(!moving)toggleLatch=command;neutralSeen=false;say('control','Enviando '+command);say('request',command+' · solicitud pendiente');lastRequest=command;
   bridge.send(command).then(response=>{
     if(id!==controlEpoch)return;
-    if(!response||response.ignored||response.duplicate||!Number.isInteger(response.clientes_notificados))throw Error('Sin confirmación de registro');
+    if(!response||response.comando!==command||response.ignored||response.duplicate||!Number.isInteger(response.clientes_notificados))throw Error('Sin confirmación de registro');
     say('accepted',response.comando+' · código '+response.codigo+' · clientes notificados: '+response.clientes_notificados);
     say('request',command+' · API aceptada / RDS registrado');
     say('gate','API confirmó el registro.');

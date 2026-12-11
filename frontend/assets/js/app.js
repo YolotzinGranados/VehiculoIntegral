@@ -869,7 +869,7 @@ async function init() {
   };
 
   configureCv({
-    context: () => ({api:connectivityController.state.api,rds:connectivityController.state.rds,ws:connectivityController.state.websocket,wsDetail:cvWsDetail,esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog.length,commands:activeCatalog.map(({nombre,codigo,id_comando})=>({nombre,codigo,id_comando})),vehicleId,ready:!$('#view-cv').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(),busy:dispatcher.isBusy()}),
+    context: () => ({api:connectivityController.state.api,rds:connectivityController.state.rds,ws:connectivityController.state.websocket,wsDetail:cvWsDetail,esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog.length,commands:activeCatalog.map(({nombre,codigo,id_comando})=>({nombre,codigo,id_comando})),vehicleId,authorized:Boolean(getAccessToken()),ready:!$('#view-cv').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(),busy:dispatcher.isBusy()}),
     power: async () => { if ($('#view-cv').hidden || !getAccessToken() || manualControlEnabled) throw new Error('Encendido no disponible.'); const c=activeCatalog.find(c=>c.nombre==='ENCENDIDO'); return toggleControlPower(c); },
     send: async gesture => {
       if ($('#view-cv').hidden || !getAccessToken() || !hasControlAccess() || connectivityController.state.websocket!=='online' || demoController.isActive() || manualControlActive()) throw new Error('Control no disponible.');
