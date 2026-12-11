@@ -220,6 +220,9 @@ export class CommandDispatcher {
             command.id_comando
           );
 
+          if (response?.evento_enviado_dispositivo === false) {
+            throw new AppError('Orden registrada sin envío al ESP8266.', { code: 'ESP_DELIVERY_FAILED' });
+          }
           this.lastAcceptedCommandId = Number(command.id_comando);
           lastResult = response;
 
@@ -231,6 +234,9 @@ export class CommandDispatcher {
             source,
           });
         } catch (error) {
+          // Una orden fallida puede haber llegado a la placa; no reutilizar
+          // un STOP anterior como prueba de que está detenida.
+          this.lastAcceptedCommandId = null;
           this.onState({
             state: 'error',
             command,

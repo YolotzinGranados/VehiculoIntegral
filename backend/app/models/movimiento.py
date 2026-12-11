@@ -35,4 +35,7 @@ class MovimientoEjecutadoOut(BaseModel):
     origen: str
     fecha_hora: datetime
     estado: EstadoOut
-    clientes_notificados: int = Field(..., description="Clientes WebSocket de este vehículo a los que se envió el evento")
+    clientes_notificados: int = Field(..., description="Total de sockets notificados, incluida la placa")
+    evento_enviado_dispositivo: bool
+    confirmacion_fisica: bool = False
+    estado_persistido: bool = True

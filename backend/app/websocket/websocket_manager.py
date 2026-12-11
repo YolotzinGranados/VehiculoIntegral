@@ -135,22 +135,20 @@ class WebSocketManager:
             return
 
         id_v = self._vehiculo_activo
+        # Publicar antes de enviar: un ACK rápido nunca debe quedar
+        # sobrescrito por un evento tardío de "configurando".
+        await self.notificar_clientes_web(id_v, {
+            "tipo": "dispositivo_configurando",
+            "id_vehiculo": id_v,
+        })
+        if self._dispositivo is not websocket or self._vehiculo_activo != id_v:
+            return
         enviado = await self._enviar_seguro(websocket, {
             "tipo": "configuracion_vehiculo",
             "id_vehiculo": id_v,
         })
         if not enviado:
-            if self._dispositivo is websocket:
-                self._dispositivo = None
-            await self.notificar_clientes_web(id_v, {
-                "tipo": "dispositivo_offline",
-                "id_vehiculo": id_v,
-            })
-            return
-        await self.notificar_clientes_web(id_v, {
-            "tipo": "dispositivo_configurando",
-            "id_vehiculo": id_v,
-        })
+            await self.desconectar_dispositivo(websocket)
 
     async def desconectar_dispositivo(self, websocket: WebSocket) -> None:
         """Evita que una conexión vieja desconecte una sesión ESP8266 más nueva."""
@@ -192,22 +190,18 @@ class WebSocketManager:
             logger.warning("Vehículo %s seleccionado, pero ESP8266 está desconectado", id_vehiculo)
             return False
 
-        ok = await self._enviar_seguro(self._dispositivo, mensaje)
-        if not ok:
-            dispositivo = self._dispositivo
-            self._dispositivo = None
-            self._dispositivo_listo = False
-            await self.notificar_clientes_web(id_vehiculo, {
-                "tipo": "dispositivo_offline",
-                "id_vehiculo": id_vehiculo,
-            })
-            logger.warning("No se pudo enviar configuración al ESP8266")
-            return False
-
+        dispositivo = self._dispositivo
         await self.notificar_clientes_web(id_vehiculo, {
             "tipo": "dispositivo_configurando",
             "id_vehiculo": id_vehiculo,
         })
+        if self._dispositivo is not dispositivo or self._vehiculo_activo != id_vehiculo:
+            return False
+        ok = await self._enviar_seguro(dispositivo, mensaje)
+        if not ok:
+            await self.desconectar_dispositivo(dispositivo)
+            logger.warning("No se pudo enviar configuración al ESP8266")
+            return False
         logger.info("Se solicitó al ESP8266 cambiar al vehículo %s", id_vehiculo)
         return True
 
@@ -227,8 +221,8 @@ class WebSocketManager:
         """True solo si la única placa confirmó exactamente este vehículo."""
         return self._dispositivo_listo and self._vehiculo_activo == int(id_vehiculo)
 
-    async def enviar_prioritario_a_dispositivo(self, id_vehiculo: int, mensaje: dict) -> bool:
-        """Envía DETENER directamente a la placa antes de persistir el historial."""
+    async def enviar_a_dispositivo(self, id_vehiculo: int, mensaje: dict) -> bool:
+        """Envía solo a la placa vinculada; no confunde navegadores con hardware."""
         if (self._dispositivo is None or not self._dispositivo_listo
                 or self._vehiculo_activo != int(id_vehiculo)):
             return False
@@ -237,6 +231,25 @@ class WebSocketManager:
         if not ok:
             await self.desconectar_dispositivo(dispositivo)
         return ok
+
+    async def enviar_prioritario_a_dispositivo(self, id_vehiculo: int, mensaje: dict) -> bool:
+        """Canal directo utilizado por DETENER; conserva el contrato existente."""
+        return await self.enviar_a_dispositivo(id_vehiculo, mensaje)
+
+    async def enviar_movimiento_real(self, id_vehiculo: int, mensaje: dict) -> dict:
+        """Envío único al ESP antes de notificar al navegador. No equivale a ACK."""
+        enviado = await self.enviar_a_dispositivo(id_vehiculo, mensaje)
+        # Un evento registrado pero sin envío no debe aparecer como movimiento
+        # físico en el gemelo digital ni en los controles.
+        web = await self.notificar_clientes_web(id_vehiculo, {
+            **mensaje, "evento_enviado_dispositivo": True, "confirmacion_fisica": False,
+        }) if enviado else 0
+        return {
+            "evento_enviado_dispositivo": enviado,
+            "confirmacion_fisica": False,
+            "estado_persistido": True,
+            "clientes_notificados": web + int(enviado),
+        }
 
     async def enviar_a_vehiculo(self, id_vehiculo: int, mensaje: dict) -> int:
         """Notifica navegadores del vehículo y la única placa si está vinculada a él."""

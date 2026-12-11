@@ -262,7 +262,8 @@ async def movimiento_invitado(
         resultado = await run_in_threadpool(
             servicio.ejecutar, id_vehiculo, datos.id_comando, "ASISTENTE"
         )
-        notificados = await manager.enviar_a_vehiculo(
+        request.app.state.guest_control.validate(token, id_vehiculo, require_attached=True)
+        entrega = await manager.enviar_movimiento_real(
             id_vehiculo,
             ev.evento(
                 ev.MOVIMIENTO, id_vehiculo,
@@ -270,7 +271,9 @@ async def movimiento_invitado(
                 id_comando=resultado["id_comando"], origen=resultado["origen"],
             ),
         )
-        return {**resultado, "clientes_notificados": notificados}
+        if not entrega["evento_enviado_dispositivo"]:
+            raise ConflictError("RDS registró la orden, pero no se pudo enviar al ESP8266. No reintentar automáticamente.")
+        return {**resultado, **entrega}
 
     if es_stop:
         return await gate.stop(ejecutar_orden)

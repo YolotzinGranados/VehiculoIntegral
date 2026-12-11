@@ -75,7 +75,9 @@ async def ejecutar_movimiento(
         # Una desconexión durante el acceso a RDS invalida el envío físico.
         if not manager.control_autorizado(id_vehiculo, owner) or not manager.listo_para_vehiculo(id_vehiculo):
             raise ConflictError("La sesión cambió durante la operación; movimiento no enviado")
-        notificados = await manager.enviar_a_vehiculo(id_vehiculo, ev.evento(
+        entrega = await manager.enviar_movimiento_real(id_vehiculo, ev.evento(
             ev.MOVIMIENTO, id_vehiculo, comando=resultado["comando"], codigo=resultado["codigo"],
             id_comando=resultado["id_comando"], origen=resultado["origen"]))
-        return {**resultado, "clientes_notificados": notificados}
+        if not entrega["evento_enviado_dispositivo"]:
+            raise ConflictError("RDS registró la orden, pero no se pudo enviar al ESP8266. No reintentar automáticamente.")
+        return {**resultado, **entrega}
