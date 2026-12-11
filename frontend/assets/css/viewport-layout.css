@@ -462,3 +462,55 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.app-shell *::-webkit-scrollbar,
  #view-control .demo-controls,#view-control .demo-actions{grid-template-columns:minmax(0,1fr)}
  #view-monitor .monitor-layout{grid-template-columns:minmax(95px,.5fr) minmax(0,1.5fr)}
 }
+
+/* Compact shared account and vehicle header: leave more height for every tab. */
+.app-shell>.user-session-bar{flex:0 0 auto;min-height:0;padding:3px clamp(8px,1.4vw,18px);gap:7px}
+.app-shell>.user-session-bar>div{gap:6px;min-width:0}
+.app-shell>.user-session-bar .user-session-mark{width:24px;height:24px;flex:0 0 24px;font-size:14px}
+.app-shell>.user-session-bar strong{font-size:.72rem;line-height:1.15}
+.app-shell>.user-session-bar small{font-size:.55rem;line-height:1.15;margin-top:1px;max-width:none}
+.app-shell>.user-session-bar button{flex:0 0 auto;min-height:28px;padding:3px 8px;font-size:.65rem;line-height:1.2}
+.app-shell>.app-header{padding:5px 0;max-height:none;overflow:visible}
+.app-shell>.app-header .app-container{width:calc(100% - 18px);max-width:1600px;padding-inline:0}
+.app-shell>.app-header .header-main{grid-template-columns:minmax(0,.7fr) minmax(0,.8fr) minmax(0,1.45fr);align-items:center;gap:4px 12px}
+.app-shell>.app-header .brand-lockup{gap:7px;min-width:0}
+.app-shell>.app-header .brand-mark{width:32px;height:32px;font-size:1.05rem;border-radius:9px}
+.app-shell>.app-header .brand-lockup .eyebrow{font-size:.57rem;line-height:1.15;letter-spacing:.075em;margin:0!important}
+.app-shell>.app-header .brand-title{font-size:clamp(1.05rem,1.6vw,1.35rem);line-height:1.1}
+.app-shell>.app-header .header-vehicle{padding:0 0 0 8px;gap:1px;line-height:1.15;min-width:0}
+.app-shell>.app-header .header-vehicle-label{font-size:.56rem;letter-spacing:.075em}
+.app-shell>.app-header #vehicle-name{font-size:.82rem;line-height:1.15;overflow-wrap:anywhere}
+.app-shell>.app-header #vehicle-meta{font-size:.63rem;line-height:1.15}
+.app-shell>.app-header .vehicle-form{grid-column:auto;grid-row:auto;gap:2px;min-width:0;width:100%}
+.app-shell>.app-header .vehicle-form>label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.app-shell>.app-header .vehicle-fields{grid-template-columns:minmax(0,1fr) auto;gap:4px}
+.app-shell>.app-header .vehicle-fields>*{min-height:32px;height:32px;padding:3px 8px;font-size:.73rem;line-height:1.2}
+.app-shell>.app-header #vehicle-feedback{font-size:.63rem;line-height:1.15;margin:0;overflow-wrap:anywhere}
+.app-shell #main-content{padding-top:3px;gap:4px}
+#main-content>.control-navigation{gap:3px;margin:0}
+#main-content>.control-navigation .view-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px;padding:3px;border-radius:10px}
+#main-content>.control-navigation .view-tabs button{min-height:32px;padding:3px 4px;font-size:.75rem;line-height:1.15;gap:4px;border-radius:7px}
+#main-content>.control-navigation .view-tabs i{margin:0;font-size:.82rem}
+@media(max-width:740px) and (orientation:portrait){
+ .app-shell>.user-session-bar{padding:2px 6px;min-height:0}
+ .app-shell>.user-session-bar small{display:none}
+ .app-shell>.user-session-bar button{min-height:32px;padding:3px 7px}
+ .app-shell>.app-header .header-main{grid-template-columns:minmax(0,.65fr) minmax(0,1fr);gap:3px 5px}
+ .app-shell>.app-header .brand-mark{width:26px;height:26px;font-size:.9rem}
+ .app-shell>.app-header .brand-title{font-size:1rem}
+ .app-shell>.app-header .header-vehicle{padding:0;text-align:right;border:0}
+ .app-shell>.app-header #vehicle-name{font-size:.73rem}
+ .app-shell>.app-header #vehicle-meta{font-size:.57rem}
+ .app-shell>.app-header .vehicle-form{grid-column:1/-1}
+ .app-shell>.app-header .vehicle-fields>*{min-height:36px;height:36px}
+ #main-content>.control-navigation .view-tabs button{min-height:38px;font-size:clamp(.55rem,1.7vw,.72rem);padding:2px 1px;gap:2px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .app-shell>.user-session-bar{padding-block:1px}
+ .app-shell>.user-session-bar small{display:none}
+ .app-shell>.app-header{padding-block:3px}
+ .app-shell>.app-header .header-main{gap:3px 6px}
+ .app-shell>.app-header .brand-lockup .eyebrow{display:none}
+ .app-shell>.app-header .header-vehicle-label{font-size:.49rem}
+ #main-content>.control-navigation .view-tabs button{flex-direction:row;min-height:30px;font-size:.68rem}
+}
