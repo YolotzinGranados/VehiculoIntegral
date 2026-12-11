@@ -1,3 +1,4 @@
+import {normalizeCommandName} from '../domain/command-catalog.js';
 // Read-only projection of existing WebSocket events. No network operations.
 const movementTypes=new Set(['movimiento','demo_movimiento']);
 const drive=new Set(['AVANZAR','RETROCEDER','GIRAR_IZQUIERDA','GIRAR_DERECHA','DETENER']);
@@ -17,7 +18,8 @@ export function createTwinEventFilter(){
    seen.set(message.event_id,stamp);watermark=Math.max(watermark,stamp);
    for(const [id,t] of seen)if(t<now-15000)seen.delete(id);
    while(seen.size>512)seen.delete(seen.keys().next().value);
-   const command=String(message.comando||'').trim().toUpperCase();
+   const raw=normalizeCommandName(message.comando);
+   const command=raw==='IZQUIERDA'?'GIRAR_IZQUIERDA':raw==='DERECHA'?'GIRAR_DERECHA':raw;
    return {kind:'movement',command,source:String(message.origen|| (message.tipo==='demo_movimiento'?'DEMO':'WSS')),animated:drive.has(command),demo:message.tipo==='demo_movimiento'};
   }
  };

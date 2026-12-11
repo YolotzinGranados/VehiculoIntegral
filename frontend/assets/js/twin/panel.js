@@ -1,7 +1,7 @@
-import {createTwinEventFilter} from './event-sync.js?v=1';
+import {createTwinEventFilter} from './event-sync.js?v=2';
 import {matchesValidatedModel} from './turret.js';
 import {createTrackMarkers} from './track-markers.js?v=1';
-import {createLocalDemo} from './local-demo.js?v=3';
+import {createLocalDemo} from './local-demo.js?v=4';
 // Fase 2.2: visor y DEMO de traslación, sin API, WSS ni actuación física.
 const $ = id => document.getElementById(id);
 const stage = $('twin-stage');
@@ -216,17 +216,15 @@ async function checkPublished() {
 }
 if (stage && viewport) {
   demo=createLocalDemo({
-    root:$('digital-twin'),render,canRun:()=>visible&&Boolean(currentModel)&&Boolean(engine)&&!engine.renderer.getContext().isContextLost(),
+    root:$('digital-twin'),render,canRun:()=>Boolean(currentModel)&&Boolean(engine)&&!engine.renderer.getContext().isContextLost(),
     applyPose(pose){
       if(!currentModel||!engine)return;
-      const {THREE,camera,orbit}=engine;
-      const old=currentModel.position.clone();
+      const {THREE}=engine;
       currentModel.position.copy(basePosition).add(new THREE.Vector3(pose.x,0,pose.z));
       currentModel.quaternion.copy(baseQuaternion).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),pose.yaw));
       trackMarkers?.apply(pose.left,pose.right);
       if(turret&&turretBase)turret.quaternion.copy(turretBase).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),pose.turret||0));
-      const offset=currentModel.position.clone().sub(old);
-      camera.position.add(offset);orbit.target.add(offset);orbit.update();
+      // Keep the camera and ground fixed so translation is visible.
     }
   });
   const filter=createTwinEventFilter();
@@ -276,7 +274,7 @@ if (stage && viewport) {
         void checkPublished();
       }
     }
-    else {demo?.stop('DEMO detenida fuera de vista');if(frame){cancelAnimationFrame(frame);frame=0;}}
+    else {if(frame){cancelAnimationFrame(frame);frame=0;}}
   });
   observer.observe(stage);
   new ResizeObserver(resize).observe(viewport);

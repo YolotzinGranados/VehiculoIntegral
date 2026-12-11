@@ -33,3 +33,6 @@ El app.js existente publica eventos internos al visor compartido. Se filtran veh
 
 ## Revisión: modelo oficial y seguimiento por defecto
 El visor carga exclusivamente el GLB publicado en assets/models, sin selector ni botón de carga manual. Seguimiento WSS activo por defecto al conectar y al seleccionar vehículo; una desactivación manual se conserva durante reconexiones del mismo vehículo. Al perder conexión se detiene la representación y se deshabilita la opción hasta reconectar. DEMO local disponible al desactivar seguimiento o sin conexión. No hay escritura física ni reproducción de eventos anteriores.
+
+## Corrección de desplazamiento visible
+La cámara no acompaña automáticamente la raíz; el suelo permanece fijo. Los alias IZQUIERDA/DERECHA del catálogo se normalizan al giro diferencial. La integración de pose continúa al desplazar la página (solo se suspende el render), conservando STOP, límite temporal, pérdida de foco y desconexión. No cambia el control físico.
