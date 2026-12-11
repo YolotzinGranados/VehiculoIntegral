@@ -322,7 +322,8 @@ const websocketClient = new WebSocketClient(socketUrl(vehicleId), {
   },
 
   onError: (error) => {
-    cvWsDetail = error?.message || 'Error de transporte WSS; revisa TLS y red.';
+    const detail = error?.message || 'Error de transporte WSS; revisa TLS y red.';
+    cvWsDetail = cvWsDetail && detail!==cvWsDetail ? cvWsDetail+' · '+detail : detail;
     notifications.show(
       'Problema con WebSocket',
       'Comprueba la conexión WSS y el certificado del servidor.',
@@ -641,6 +642,7 @@ function handleWebSocketMessage(message) {
       'success'
     );
   } else if (message.tipo === 'error') {
+    cvWsDetail = String(message.mensaje || 'Error del servidor WSS');
     notifications.show(
       'Error reportado por WSS',
       message.mensaje || 'Error del servidor.',
@@ -880,7 +882,7 @@ async function init() {
     history: () => monitorView.refresh(),
     reconnect: async () => {
       if ($('#view-cv').hidden || !getAccessToken() || switchingVehicle || demoController.isActive() || dispatcher.isBusy() || cvEngaged() || manualControlActive()) throw Error('No se puede reconectar mientras el control está ocupado.');
-      await refreshAccessToken(APP_CONFIG.API_BASE_URL);
+      // El cliente WSS renueva el JWT automáticamente si recibe 4401.
       if ($('#view-cv').hidden || switchingVehicle || demoController.isActive() || dispatcher.isBusy() || cvEngaged() || !getAccessToken()) throw Error('La sesión cambió; reconexión cancelada.');
       websocketClient.start();
       void connectivityController.checkHealth();
