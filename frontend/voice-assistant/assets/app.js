@@ -407,6 +407,40 @@ async function loadRdsHistory() {
     if(current()){$("refreshHistory").disabled=false;historyAbort=null;}
   }
 }
+let customerLatestVersion = 0, customerLatestTime = -Infinity;
+function customerLatestRecord(message, vehicleId, snapshot = false) {
+  if (!message || message.id_vehiculo !== vehicleId) return null;
+  if (!snapshot && !["estado_inicial","movimiento","demo_movimiento"].includes(message.tipo)) return null;
+  if (typeof message.comando !== "string" || !message.comando.trim() || !Number.isInteger(message.codigo)) return null;
+  const initial = snapshot || message.tipo === "estado_inicial";
+  const timestamp = initial ? message.fecha_actualizacion || message.marca_temporal : message.marca_temporal;
+  if (!initial && !Number.isFinite(Date.parse(timestamp))) return null;
+  return {command:message.comando, code:message.codigo, commandId:Number.isInteger(message.id_comando)?message.id_comando:null,
+    origin:initial?"Estado registrado":message.tipo==="demo_movimiento"?"DEMO "+(message.id_demo??""):message.origen||"CONTROL",
+    timestamp, snapshot:initial, simulated:false};
+}
+function resetCustomerLatest() {
+  customerLatestVersion++; customerLatestTime=-Infinity;
+  movementHistory.length=0; seenMovementIds.clear(); renderMovementHistory();
+}
+function applyCustomerLatest(record) {
+  if (!record) return false;
+  const time=Date.parse(record.timestamp);
+  if (!record.snapshot && time<customerLatestTime) return false;
+  if (!record.snapshot && Number.isFinite(time)) customerLatestTime=time;
+  customerLatestVersion++;
+  movementHistory.length=0; movementHistory.push(record); renderMovementHistory();
+  return true;
+}
+async function refreshCustomerLatest() {
+  if(!customerMode || !voiceAvailable())return;
+  const version=customerLatestVersion, id=VEHICLE_ID, expected=token, bridge=customerBridge;
+  try {
+    const state=await api(customerPath("/estado"));
+    if(version!==customerLatestVersion||id!==VEHICLE_ID||expected!==token||bridge!==customerBridge||!voiceAvailable())return;
+    applyCustomerLatest(customerLatestRecord(state,id,true));
+  } catch { /* Preserve the last valid event on a failed read. */ }
+}
 const movementHistory = [];
 const seenMovementIds = new Set();
 
@@ -441,11 +475,11 @@ function renderMovementHistory() {
   if (!nativeRoot) $("historyCount").textContent = movementHistory.length + " / 10";
   $("latestSymbol").textContent = latest ? commandSymbol(latest.command) : "—";
   $("latestCommand").textContent = latest ? latest.command.replaceAll("_"," ") : "Sin movimientos";
-  $("latestMeta").textContent = latest ? "Código " + latest.code + " · ID " + latest.commandId + " · " + latest.origin : "Esperando un evento WSS.";
+  $("latestMeta").textContent = latest ? "Código " + latest.code + (latest.commandId == null ? "" : " · ID " + latest.commandId) + " · " + latest.origin : "Esperando un evento WSS.";
   $("latestKind").hidden = !latest;
-  $("latestKind").textContent = latest ? (latest.simulated ? (latest.demoId?"Simulación WSS · "+latest.demoName+" · Sin movimiento físico":"Prueba WSS · Sin movimiento físico") : "Evento de movimiento · Sin confirmación física") : "";
+  $("latestKind").textContent = latest ? (latest.simulated ? (latest.demoId?"Simulación WSS · "+latest.demoName+" · Sin movimiento físico":"Prueba WSS · Sin movimiento físico") : (latest.snapshot ? "Último estado registrado · Sin confirmación física" : "Evento de movimiento · Sin confirmación física")) : "";
   $("latestKind").dataset.kind = latest?.simulated ? "test" : "physical";
-  const stamp = movementDate(latest?.timestamp);
+  const stamp = latest?.snapshot ? historyStamp(latest.timestamp) : movementDate(latest?.timestamp);
   $("latestDate").textContent = stamp.day;
   $("latestTime").textContent = stamp.time;
   const body = $("movementHistory");
@@ -545,6 +579,9 @@ function recordLabel(text) {
 }
 function commandSymbol(name) {
   const key = String(name).toUpperCase();
+  if (key==="PALA_IZQUIERDA") return "↤";
+  if (key==="PALA_DERECHA") return "↦";
+  if (key==="DETENER"||key==="DETENER_TODO") return "■";
   if (/PALA|BRAZO/.test(key)) return /BAJAR|CERRAR|DERECHA/.test(key) ? "↘" : "↗";
   if (/AVANZAR/.test(key)) return "↑";
   if (/RETROCEDER/.test(key)) return "↓";
@@ -687,7 +724,7 @@ function connectPersistentSol(session) {
 }
 function disconnectCustomer(){
   if(nativeRoot && !token && !voiceSession)return;
-  clearInterval(customerPoll); customerPoll=null; revokeVoiceSession(); controlsEnabled(false); token=null;
+  clearInterval(customerPoll); customerPoll=null; revokeVoiceSession(); controlsEnabled(false); token=null; resetCustomerLatest();
   $("disconnectButton").hidden=true; $("connectButton").disabled=false;
   $("connectButton").textContent="Conectar SOL"; serviceState("wsState","Desconectado");
 }
@@ -696,6 +733,7 @@ async function startCustomerSession(){
   const ctx=customerContext();
   if(!ctx?.token||!Number.isSafeInteger(ctx.vehicleId)){status("Sesión no disponible","Abre SOL desde CONTROL.");return;}
   if(voiceSession && token===ctx.token && VEHICLE_ID===ctx.vehicleId)return;
+  resetCustomerLatest();
   VEHICLE_ID=ctx.vehicleId; token=ctx.token; $("vehicleName").textContent=ctx.name||"Vehículo "+VEHICLE_ID;
   $("connectButton").disabled=true;
   try{
@@ -705,7 +743,7 @@ async function startCustomerSession(){
     voiceSession=true; $("disconnectButton").hidden=false; $("connectButton").textContent="SOL conectado";
     serviceState("wsState","Compartido con CONTROL","ok"); controlsEnabled(ctx.ready); refreshVoiceControls();
     status("Asistente disponible","Las órdenes físicas requieren confirmación.");
-    void loadDemos(); void loadRdsHistory();
+    void loadDemos(); void loadRdsHistory(); void refreshCustomerLatest();
     customerPoll=setInterval(()=>{
       const state=customerContext();
       if(!state||state.token!==token||state.vehicleId!==VEHICLE_ID){disconnectCustomer();return;}
@@ -716,8 +754,9 @@ async function startCustomerSession(){
 }
 function receiveCustomerEvent(m){
   if(!voiceAvailable()||m?.id_vehiculo!==VEHICLE_ID)return;
-  if(movementRecord(m))renderMovementHistory();
+  applyCustomerLatest(customerLatestRecord(m,VEHICLE_ID));
   if(m.tipo==="movimiento")void loadRdsHistory();
+  if(["demo_fin","demo_cancelada","demo_error"].includes(m.tipo))void refreshCustomerLatest();
   if(m.tipo==="demo_movimiento"&&demoPreview)demoNode("demoCurrent").textContent=m.comando||"—";
   if(["demo_fin","demo_cancelada","demo_error"].includes(m.tipo)&&demoPreview)finishDemoPreview(m.tipo==="demo_fin"?"DEMO finalizada.":"DEMO detenida.");
 }
@@ -866,7 +905,7 @@ async function sendCommand(command, isStop = false) {
   if (guestSessionId || !token || !ready || (!isStop && busy)) return;
   if (!isStop) { busy = true; controlsEnabled(true); }
   try {
-    if(customerMode){await customerBridge.command(command);void loadRdsHistory();status("Orden solicitada por CONTROL","Sin confirmación física individual.");return;}
+    if(customerMode){await customerBridge.command(command);void loadRdsHistory();void refreshCustomerLatest();status("Orden solicitada por CONTROL","Sin confirmación física individual.");return;}
     const result = await api(`/invitado/vehiculos/${VEHICLE_ID}/movimientos`, {
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({id_comando:command.id_comando})

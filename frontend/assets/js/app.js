@@ -79,7 +79,7 @@ async function openSolPanel() {
     root.append(css, native, $('#sol-native-template').content.cloneNode(true));
   }
   try {
-    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-2').catch(error=>{solLoad=null;throw error;});
+    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-3').catch(error=>{solLoad=null;throw error;});
     await solLoad;
     if (allowed()) await window.__SOL_NATIVE_API__.connect();
   } catch (error) {

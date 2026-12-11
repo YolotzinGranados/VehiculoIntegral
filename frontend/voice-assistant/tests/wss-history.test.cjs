@@ -33,3 +33,29 @@ test("demo history requires matching simulation request and deduplicates",()=>{
  for(const bad of [{request_id:"other"},{id_demo:4},{simulacion:false},{confirmacion_fisica:true}])run("movementRecord("+event(2,{...extra,...bad})+")");
  assert.equal(run("movementHistory.length"),1);assert.equal(run("movementHistory[0].demoId"),3);assert.equal(run("movementHistory[0].simulated"),true);
 });
+
+
+test("customer DEMO events do not require a command ID",()=>{
+ const run=harness();
+ const msg={tipo:"demo_movimiento",id_vehiculo:1,id_demo:3,comando:"PALA_DERECHA",codigo:0,marca_temporal:"2026-12-11T12:00:00Z"};
+ const record=run("customerLatestRecord("+JSON.stringify(msg)+",1)");
+ assert.equal(record.command,"PALA_DERECHA");assert.equal(record.commandId,null);assert.equal(record.code,0);
+ assert.equal(record.origin,"DEMO 3");
+ assert.equal(run("customerLatestRecord("+JSON.stringify(msg)+",2)"),null);
+});
+test("customer state snapshot uses persisted timestamp and never claims physical confirmation",()=>{
+ const run=harness();
+ const state={id_vehiculo:2,comando:"PALA_IZQUIERDA",codigo:5,fecha_actualizacion:"2026-12-11T09:00:00"};
+ const record=run("customerLatestRecord("+JSON.stringify(state)+",2,true)");
+ assert.equal(record.snapshot,true);assert.equal(record.timestamp,state.fecha_actualizacion);
+ assert.equal(record.command,"PALA_IZQUIERDA");
+ assert.equal(run("customerLatestRecord({id_vehiculo:2,comando:null,codigo:null},2,true)"),null);
+});
+test("customer movement accepts standard WSS fields, rejects malformed and simulated events",()=>{
+ const run=harness();
+ const msg={tipo:"movimiento",id_vehiculo:1,comando:"AVANZAR",codigo:1,marca_temporal:"2026-12-11T12:00:00Z"};
+ assert.equal(run("customerLatestRecord("+JSON.stringify(msg)+",1)").command,"AVANZAR");
+ for(const bad of [{codigo:"1"},{marca_temporal:"invalid"},{tipo:"movimiento_prueba"},{id_vehiculo:3}]){
+   assert.equal(run("customerLatestRecord("+JSON.stringify({...msg,...bad})+",1)"),null);
+ }
+});
