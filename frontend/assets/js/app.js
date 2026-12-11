@@ -288,6 +288,7 @@ function socketUrl(id) {
   ).href;
 }
 
+let cvWsDetail = '';
 const websocketClient = new WebSocketClient(socketUrl(vehicleId), {
   getProtocols: () => {
     const token = getAccessToken();
@@ -309,11 +310,13 @@ const websocketClient = new WebSocketClient(socketUrl(vehicleId), {
     }
 
     if (state === 'online') {
+      cvWsDetail = '';
       monitorView.refresh();
     }
   },
 
-  onError: () => {
+  onError: (error) => {
+    cvWsDetail = error?.message || 'Error de transporte WSS; revisa TLS y red.';
     notifications.show(
       'Problema con WebSocket',
       'Comprueba la conexión WSS y el certificado del servidor.',
@@ -858,7 +861,7 @@ async function init() {
   };
 
   configureCv({
-    context: () => ({api:connectivityController.state.api,rds:connectivityController.state.rds,ws:connectivityController.state.websocket,esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog.length,commands:activeCatalog.map(({nombre,codigo,id_comando})=>({nombre,codigo,id_comando})),vehicleId,ready:!$('#view-cv').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(),busy:dispatcher.isBusy()}),
+    context: () => ({api:connectivityController.state.api,rds:connectivityController.state.rds,ws:connectivityController.state.websocket,wsDetail:cvWsDetail,esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog.length,commands:activeCatalog.map(({nombre,codigo,id_comando})=>({nombre,codigo,id_comando})),vehicleId,ready:!$('#view-cv').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(),busy:dispatcher.isBusy()}),
     power: async () => { if ($('#view-cv').hidden || !getAccessToken() || manualControlEnabled) throw new Error('Encendido no disponible.'); const c=activeCatalog.find(c=>c.nombre==='ENCENDIDO'); return toggleControlPower(c); },
     send: async gesture => {
       if ($('#view-cv').hidden || !getAccessToken() || !hasControlAccess() || connectivityController.state.websocket!=='online' || demoController.isActive() || manualControlActive()) throw new Error('Control no disponible.');
@@ -868,7 +871,14 @@ async function init() {
     },
     stop: () => dispatcher.stop(),
     refresh: () => connectivityController.checkHealth(),
-    history: () => monitorView.refresh()
+    history: () => monitorView.refresh(),
+    reconnect: async () => {
+      if ($('#view-cv').hidden || !getAccessToken() || switchingVehicle || demoController.isActive() || dispatcher.isBusy() || cvEngaged() || manualControlActive()) throw Error('No se puede reconectar mientras el control está ocupado.');
+      await refreshAccessToken(APP_CONFIG.API_BASE_URL);
+      if ($('#view-cv').hidden || switchingVehicle || demoController.isActive() || dispatcher.isBusy() || cvEngaged() || !getAccessToken()) throw Error('La sesión cambió; reconexión cancelada.');
+      websocketClient.start();
+      void connectivityController.checkHealth();
+    }
   });
   configureSensorial({
     context: () => ({api:apiReady,rds:rdsReady,ws:connectivityController.state.websocket==='online',esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog, busy:dispatcher.isBusy(), ready:!$('#view-sensorial').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(), stopReady:!switchingVehicle && vehicleActive && Boolean(stopCommand) && Boolean(getAccessToken())}),

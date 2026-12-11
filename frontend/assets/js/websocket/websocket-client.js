@@ -102,9 +102,11 @@ export class WebSocketClient {
       window.clearInterval(this.pingTimer);
       this.pingTimer = null;
       this.socket = null;
+      if (this.started) this.onError(new Error('WSS cerrado · código '+event.code+(event.code===4403?' · acceso rechazado':event.code===4401?' · sesión expirada':'')));
       if (!this.started) { this.onState('offline'); return; }
 
       if (event.code === 4401 && this.refreshAuth) {
+        this.onState('reconnecting');
         try {
           await this.refreshAuth();
           if (!this.started || currentId !== this.connectionId) return;
