@@ -1,4 +1,4 @@
-import {createTwinEventFilter} from './event-sync.js?v=2';
+import {createTwinEventFilter} from './event-sync.js?v=3';
 import {matchesValidatedModel} from './turret.js';
 import {createTrackMarkers} from './track-markers.js?v=1';
 import {createLocalDemo} from './local-demo.js?v=4';
@@ -262,7 +262,7 @@ if (stage && viewport) {
     source.textContent=event.source+' · '+(event.demo?'evento DEMO':'registro recibido; ejecución física no confirmada');
     if(follow.checked){
       if(event.animated)demo.receive(event.command);
-      else demo.stop('Comando recibido · animación no disponible');
+      else demo.stop(['SUBIR_BRAZO','BAJAR_BRAZO'].includes(event.command)?'Brazo: animación pendiente de corregir anclaje hidráulico':'Comando recibido · animación no disponible');
     }
   });
   const observer = new IntersectionObserver(entries => {

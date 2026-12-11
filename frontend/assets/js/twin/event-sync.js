@@ -1,7 +1,8 @@
 import {normalizeCommandName} from '../domain/command-catalog.js';
 // Read-only projection of existing WebSocket events. No network operations.
 const movementTypes=new Set(['movimiento','demo_movimiento']);
-const drive=new Set(['AVANZAR','RETROCEDER','GIRAR_IZQUIERDA','GIRAR_DERECHA','DETENER']);
+const aliases=Object.freeze({IZQUIERDA:'GIRAR_IZQUIERDA',DERECHA:'GIRAR_DERECHA',PALA_IZQUIERDA:'TORRETA_IZQUIERDA',IZQUIERDA_PALA:'TORRETA_IZQUIERDA',ABRIR_PALA:'TORRETA_IZQUIERDA',PALA_DERECHA:'TORRETA_DERECHA',DERECHA_PALA:'TORRETA_DERECHA',CERRAR_PALA:'TORRETA_DERECHA',SUBIR_PALA:'SUBIR_BRAZO',PALA_ARRIBA:'SUBIR_BRAZO',BAJAR_PALA:'BAJAR_BRAZO',PALA_ABAJO:'BAJAR_BRAZO'});
+const drive=new Set(['AVANZAR','RETROCEDER','GIRAR_IZQUIERDA','GIRAR_DERECHA','DETENER','TORRETA_IZQUIERDA','TORRETA_DERECHA']);
 export function createTwinEventFilter(){
  let vehicle=null,online=false,watermark=0;
  const seen=new Map();
@@ -19,7 +20,7 @@ export function createTwinEventFilter(){
    for(const [id,t] of seen)if(t<now-15000)seen.delete(id);
    while(seen.size>512)seen.delete(seen.keys().next().value);
    const raw=normalizeCommandName(message.comando);
-   const command=raw==='IZQUIERDA'?'GIRAR_IZQUIERDA':raw==='DERECHA'?'GIRAR_DERECHA':raw;
+   const command=Object.hasOwn(aliases,raw)?aliases[raw]:raw;
    return {kind:'movement',command,source:String(message.origen|| (message.tipo==='demo_movimiento'?'DEMO':'WSS')),animated:drive.has(command),demo:message.tipo==='demo_movimiento'};
   }
  };
