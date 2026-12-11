@@ -115,8 +115,11 @@ async function openSolPanel() {
 }
 function bindViews() {
   const tabs = [$('#tab-control'), $('#tab-monitor'), $('#tab-sol'), $('#tab-cv'), $('#tab-sensorial')];
+  const mobileSelect = $('#mobile-view-select');
 
   const select = (index) => {
+    if (!Number.isInteger(index) || index < 0 || index >= tabs.length) return;
+    if (mobileSelect) mobileSelect.value = String(index);
     if (index !== 0) neutralizeBoth();
     if (index !== 2) closeSolPanel();
     if (index !== 3) closeCvPanel();
@@ -137,6 +140,8 @@ function bindViews() {
     if (index === 2) openSolPanel();
     if (index === 3 || index === 4) void connectivityController.checkHealth();
   };
+
+  mobileSelect?.addEventListener('change', () => select(Number(mobileSelect.value)));
 
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => select(index));
