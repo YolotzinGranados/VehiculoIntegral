@@ -212,3 +212,42 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.app-shell *::-webkit-scrollbar,
 #view-monitor .latest-card>.eyebrow{margin:0;letter-spacing:.08em;line-height:1.2}
 #view-monitor .history-card .panel-description{margin:3px 0 5px}
 #view-monitor .history-table th,#view-monitor .history-table td{padding-block:3px}
+
+/* Laboratorio CV: cámara compacta, reconocimiento y mandos accesibles. */
+#main-content>#view-cv:not([hidden]){container-type:inline-size;display:flex;flex-direction:column;gap:6px;padding:2px;scrollbar-width:none}
+#main-content>#view-cv>.section-heading{flex:0 0 auto;margin:0;padding:6px 10px;gap:4px 10px;align-items:center;flex-direction:row;flex-wrap:wrap}
+#view-cv>.section-heading h2{font-size:clamp(1rem,1.6vw,1.25rem);line-height:1.15}
+#view-cv>.section-heading p{font-size:.7rem;color:var(--text-muted);margin:0}
+#view-cv .cv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:7px;align-items:start}
+#view-cv .cv-panel{padding:8px;min-width:0;min-height:0;border-radius:12px;font-size:.75rem;line-height:1.3}
+#view-cv .cv-panel h3{font-size:.95rem;line-height:1.15;margin:0}
+#view-cv .cv-heading{gap:4px;align-items:center}
+#view-cv .cv-heading span{font-size:.7rem}
+#view-cv .cv-stage{width:min(100%,calc(clamp(125px,31dvh,245px) * 4 / 3));aspect-ratio:4/3;margin:6px auto;border-radius:8px}
+#view-cv .cv-stage span{font-size:.72rem;text-align:center;padding:6px}
+#view-cv .cv-panel p{font-size:.68rem;line-height:1.25;margin:5px 0}
+#view-cv .cv-panel button{min-height:36px;font-size:.71rem;padding:4px 7px;line-height:1.15;border-radius:8px}
+#view-cv .cv-actions{gap:4px;align-items:center}
+#view-cv .cv-actions>*{min-width:0}
+#view-cv .cv-swap{margin:6px 0;font-size:.7rem}
+#view-cv .cv-stat{padding:5px 7px;margin:5px 0;gap:2px;border-radius:8px;line-height:1.2;overflow-wrap:anywhere}
+#view-cv .cv-stat small,#view-cv .cv-panel details{font-size:.65rem}
+#view-cv .cv-stat strong{font-size:.8rem}
+#view-cv .cv-panel:nth-child(2){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-content:start}
+#view-cv .cv-panel:nth-child(2)>*{grid-column:1/-1;min-width:0;margin:0}
+#view-cv .cv-panel:nth-child(2)>.cv-stat:nth-child(2){grid-column:1}
+#view-cv .cv-panel:nth-child(2)>.cv-stat:nth-child(3){grid-column:2}
+#view-cv .cv-panel:nth-child(2)>.cv-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+#view-cv #cv-stop{grid-column:1/-1;min-height:40px;background:#401e30;color:#ffbec9!important}
+#view-cv #cv-power-state,#view-cv #cv-arm-reason{font-size:.64rem;overflow-wrap:anywhere}
+#view-cv .cv-history-panel{padding-top:5px;margin:0}
+#view-cv .cv-history-panel h3{font-size:.8rem}
+#view-cv .cv-history-scroll{margin-top:4px;max-height:none;scrollbar-width:none}
+#view-cv .cv-history-scroll table{min-width:0;white-space:normal;font-size:.65rem;line-height:1.15}
+#view-cv .cv-history-scroll th,#view-cv .cv-history-scroll td{padding:3px 3px;vertical-align:middle;overflow-wrap:anywhere}
+#view-cv .cv-history-scroll th{font-size:.59rem;letter-spacing:0}
+#view-cv .cv-history-scroll td:nth-last-child(-n+2){white-space:nowrap}
+@container(max-width:530px){
+ #view-cv .cv-grid{grid-template-columns:minmax(0,1fr)}
+ #view-cv .cv-stage{width:min(100%,calc(clamp(100px,22dvh,180px) * 4 / 3))}
+}
