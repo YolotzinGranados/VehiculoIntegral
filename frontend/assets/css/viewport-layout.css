@@ -131,3 +131,27 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.app-shell *::-webkit-scrollbar,
  #view-control .remote-controller .command-grid{max-width:90px}
  #view-control .remote-controller .remote-function-button,#view-control .remote-controller .remote-function-button.stop-button{max-height:42px}
 }
+
+/* Keep automatic WSS synchronization; internal nodes remain mounted for the viewer. */
+#digital-twin .twin-extra[hidden]{display:none!important}
+#main-content>#digital-twin .twin-info{padding:5px 7px}
+#main-content>#digital-twin #twin-status{overflow-wrap:anywhere}
+/* Remove visible scrollbar chrome even where previous panel-specific rules used thin. */
+#main-content>[role=tabpanel]:not([hidden]),#main-content>#digital-twin,#auth-root:not([hidden]),#auth-root .admin-content,body.standalone-sol>main.shell{scrollbar-width:none}
+#main-content>[role=tabpanel]:not([hidden])::-webkit-scrollbar,#main-content>#digital-twin::-webkit-scrollbar{display:none;width:0;height:0}
+/* Server DEMOs next to the existing remote controller, not below it on desktop. */
+@container (min-width: 530px){
+ #view-control .control-grid:has(>.remote-controller){grid-template-columns:minmax(0,2.3fr) minmax(155px,1fr);align-items:start;gap:8px}
+ #view-control .control-grid>.remote-controller{grid-column:1;grid-row:1;max-width:none;align-self:start;--pad-size:clamp(85px,calc(100cqh - 105px),225px);padding:10px 9px 13px}
+ #view-control .control-grid>.demo-card{grid-column:2;grid-row:1;min-width:0;align-self:start;margin:0;padding:9px}
+ #view-control .demo-card .demo-controls{grid-template-columns:minmax(0,1fr);gap:6px}
+ #view-control .demo-card .demo-controls .form-label{grid-column:1}
+ #view-control .demo-card .demo-actions{grid-template-columns:minmax(0,1fr);gap:6px}
+ #view-control .demo-card .demo-actions .btn{min-height:36px}
+ #view-control .demo-card .demo-status-box{margin-top:8px}
+ #view-control .remote-body{gap:6px;grid-template-columns:minmax(0,1fr) minmax(52px,.48fr) minmax(0,1fr)}
+ #view-control .remote-controller .remote-function-button,#view-control .remote-controller .remote-function-button.stop-button{max-height:46px}
+}
+@container (max-width: 529px){
+ #view-control .control-grid>.demo-card{grid-column:1/-1}
+}
