@@ -368,7 +368,7 @@ function clearRdsHistory() {
   setRdsState("Sin verificar", "Esperando consulta del historial");
   historyRequest++; historyAbort?.abort(); historyAbort=null;
   $("rdsHistory").replaceChildren();
-  $("rdsCount").textContent="— / 10";
+  $("rdsCount").textContent="— / "+(nativeRoot?5:10);
   $("rdsHistoryStatus").textContent="Conecta para consultar RDS.";
   $("refreshHistory").disabled=true;
 }
@@ -385,11 +385,11 @@ function persistedRows(data) {
   return data.movimientos.filter(r=>{
     if(r?.id_vehiculo!==VEHICLE_ID||!Number.isInteger(r.id_historial)||seen.has(r.id_historial))return false;
     seen.add(r.id_historial);return true;
-  }).slice(0,10);
+  }).slice(0,nativeRoot?5:10);
 }
 function renderRdsHistory(rows) {
   const body=$("rdsHistory");body.replaceChildren();
-  $("rdsCount").textContent=rows.length+" / 10";
+  $("rdsCount").textContent=rows.length+" / "+(nativeRoot?5:10);
   if(!rows.length){
     const tr=document.createElement("tr"),td=document.createElement("td");
     td.colSpan=4;td.className="history-empty";td.textContent="No hay registros en RDS.";tr.append(td);body.append(tr);return;

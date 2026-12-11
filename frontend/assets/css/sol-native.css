@@ -1,2 +1,39 @@
 :host{display:block;min-width:0;color:#edf4f8;font:inherit;--accent:#fec70a;--accent-ink:#17130a;--bg:#080d13;--bg-soft:#101923;--surface:#101923;--surface-raised:#132027;--surface-soft:#15212c;--border:#30404b;--border-strong:#405464;--text:#edf4f8;--text-muted:#a9bdcb;--info:#92d9fc;--radius-lg:16px;--radius-md:12px;--shadow-panel:0 12px 30px #0005}
 .intro{margin:0 0 18px}.intro h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:800}.intro .muted{margin-top:5px}.panel,.status-card{background:linear-gradient(145deg,#132027f5,#030709f5);border:1px solid #30404b;border-top:3px solid #fec70a;border-radius:16px;padding:clamp(14px,2.5vw,26px)}.diagnostics>div{background:#080d13ed;border-radius:12px}.primary:hover:not(:disabled){background:var(--vi-hover,#ffda45)}.mic-rings{border-color:#fec70a55;background:radial-gradient(circle,#fec70a22,transparent 70%)}.mic-rings:before{border-color:#fec70a33}.mic-button{box-shadow:0 0 30px #fec70a22}.proposal,.latest-movement,.latest-symbol{border-color:#fec70a55}.latest-symbol{background:#fec70a12}.history-table th{background:#15212c;color:#92d9fc}.history-table td{color:#edf4f8}.workspace.row{gap:24px}.section-head{flex-wrap:wrap}.status-card .session-actions{display:none}.status-card{padding:14px 20px}.history-scroll{max-width:100%;overflow-x:auto}.activity{margin-bottom:24px}#activityLog{max-height:none;overflow:visible}.mic-button:focus-visible{outline:3px solid #41abfb}.muted{color:#a9bdcb}@media(max-width:800px){.workspace.row{grid-template-columns:1fr;gap:18px}}
+/* Native SOL compact layout, with the live proposal and physical STOP preserved. */
+:host{min-width:0}
+:host *{scrollbar-width:none}
+:host *::-webkit-scrollbar{display:none}
+.intro{margin:0 0 6px}
+.intro .eyebrow,.intro .muted{margin:0 0 3px;font-size:.68rem}
+.intro h2{font-size:1.12rem;margin:0}
+.workspace.row{gap:8px;margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.workspace.row>.panel{padding:9px;min-width:0;margin:0}
+.section-head{gap:5px;margin:0 0 6px}
+.section-head .eyebrow{font-size:.6rem;margin:0 0 3px}
+.section-head h2{font-size:1rem;margin:0}
+.catalog-label{font-size:.65rem;padding:3px 6px}
+.monitor-panel .monitor-connection{font-size:.68rem;margin:0 0 5px}
+.monitor-panel .latest-movement{padding:7px}
+.monitor-panel .latest-movement .eyebrow{margin:0;font-size:.6rem}
+.monitor-panel .latest-heading{gap:7px;margin:5px 0}
+.monitor-panel .latest-symbol{width:36px;height:36px;border-radius:8px;font-size:1.25rem}
+.monitor-panel .latest-copy h3{font-size:1rem;margin:0 0 2px}
+.monitor-panel .latest-copy p{font-size:.65rem;margin:0 0 2px}
+.monitor-panel .latest-dates{gap:5px;padding-top:4px;font-size:.65rem}
+.monitor-panel .latest-dates strong{font-size:.72rem}
+.monitor-panel .history-heading{margin:7px 0 4px;gap:4px}
+.monitor-panel .history-heading .eyebrow{margin:0;font-size:.6rem}
+.monitor-panel .history-heading h3{font-size:.85rem}
+.monitor-panel #rdsHistoryStatus{font-size:.65rem;margin:3px 0;line-height:1.2}
+.monitor-panel #refreshHistory{font-size:.7rem;min-height:30px;padding:3px 7px;margin:0 0 5px}
+.monitor-panel .history-scroll{border-radius:7px}
+.monitor-panel .history-table{min-width:0;font-size:.67rem;line-height:1.2;table-layout:auto}
+.monitor-panel .history-table th,.monitor-panel .history-table td{padding:4px 3px;vertical-align:middle;overflow-wrap:anywhere}
+.monitor-panel .history-table th{font-size:.58rem;letter-spacing:0}
+.monitor-panel .history-table td:last-child{white-space:normal}
+.monitor-panel .monitor-note{font-size:.62rem;margin:4px 0;line-height:1.25}
+.monitor-panel .stop-zone{margin-top:6px}
+.monitor-panel .stop-zone .stop-button{min-height:40px;padding:5px 9px}
+.monitor-panel .stop-zone .muted{font-size:.63rem;margin:4px 0 0}
+@media(max-width:800px){.workspace.row{grid-template-columns:minmax(0,1fr);gap:7px}}

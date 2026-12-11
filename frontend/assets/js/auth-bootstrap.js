@@ -1566,7 +1566,7 @@ async function openUserApplication() {
       appRoot.hidden = false;
     }
     authRoot.hidden = true;
-    await import('./app.js');
+    await import('./app.js?v=sol-compact-1');
   } catch (error) {
     renderUserAccessNotice(
       `No se pudo consultar tu vehículo asignado. ${error.message}`,
