@@ -1,4 +1,5 @@
-import { closeCvPanel } from './cv/panel.js';
+import { closeCvPanel, configureCv, cvEngaged, cvEvent } from './cv/panel.js';
+import { ALIASES as CV_ALIASES } from './cv/config.js';
 import { MonitorView } from './ui/monitor-view.js';
 import { APP_CONFIG } from './config/app-config.js';
 import { HttpClient, getAccessToken } from './api/http-client.js';
@@ -112,6 +113,7 @@ function bindViews() {
       monitorView.refresh();
     }
     if (index === 2) openSolPanel();
+    if (index === 3) void connectivityController.checkHealth();
   };
 
   tabs.forEach((tab, index) => {
@@ -597,6 +599,7 @@ function handleWebSocketMessage(message) {
   monitorView.handleEvent(message);
   demoController.handleEvent(message);
   if (solActive) window.__SOL_NATIVE_API__?.event(message);
+  cvEvent(message);
 
   if (message.tipo === 'estado_inicial') {
     dashboardView.setPhysicalState();
@@ -753,6 +756,7 @@ function bindVehicleSelection() {
 
     if (
       dispatcher.isBusy()
+      || cvEngaged()
       || demoRequests
       || demoController.isActive()
       || manualControlActive()
@@ -837,6 +841,18 @@ async function init() {
     websocketClient.stop();
   };
 
+  configureCv({
+    context: () => ({api:connectivityController.state.api,rds:connectivityController.state.rds,ws:connectivityController.state.websocket,esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog.length,ready:!$('#view-cv').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(),busy:dispatcher.isBusy()}),
+    power: async () => { if ($('#view-cv').hidden || !getAccessToken() || cvEngaged() || manualControlEnabled) throw new Error('Encendido no disponible.'); const c=activeCatalog.find(c=>c.nombre==='ENCENDIDO'); return toggleControlPower(c); },
+    send: async gesture => {
+      if ($('#view-cv').hidden || !getAccessToken() || !hasControlAccess() || connectivityController.state.websocket!=='online' || demoController.isActive() || manualControlActive()) throw new Error('Control no disponible.');
+      const matches=activeCatalog.filter(c=>(CV_ALIASES[gesture]||[]).includes(String(c.nombre).trim().toUpperCase().replace(/[ -]+/g,'_')));
+      if(matches.length!==1)throw new Error('Comando ausente o ambiguo: '+gesture);
+      return dispatcher.send(matches[0],{source:'cv'});
+    },
+    stop: () => dispatcher.stop(),
+    refresh: () => connectivityController.checkHealth()
+  });
   bindViews();
   monitorView.refresh();
 

@@ -4,10 +4,15 @@ import {features,interpret,calibration,openPalm} from './gesture-engine.js';
 import {CONFIG} from './config.js';
 const $=id=>document.getElementById('cv-'+id);
 const say=(id,value)=>{$(id).textContent=value;};
+let bridge=null,armed=false,moving=false,pending=false,neutralSeen=false,candidate=null,since=0,controlEpoch=0,powerPending=false;
+export const cvEngaged=()=>armed||moving||pending||powerPending;
+export function configureCv(value){bridge=value;}
+export function cvEvent(message){if(!document.getElementById('view-cv').hidden && message.tipo==='movimiento')say('event',message.comando||'Movimiento');}
 let camera,tracker,epoch=0,running=false,starting=false,neutral=null,samples=null,previous={},last=0;
 function buttons(){ $('start').disabled=running||starting; $('close').disabled=!running&&!starting; $('calibrate').disabled=!running; $('swap').disabled=running||starting; }
 export function closeCvPanel(reason='Calibración pendiente.'){
   if(!camera)return;
+  void disarm('Cámara cerrada');
   ++epoch; running=starting=false; tracker.stop(); camera.stop(); neutral=samples=null; previous={}; last=0;
   $('placeholder').hidden=false; say('state','Apagada'); say('message',reason);
   for(const id of ['left','right','gesture'])say(id,'—'); buttons();
@@ -16,15 +21,16 @@ function frame(hands,ts,aspect){
   if(!running)return; last=performance.now();
   const l=features(hands.left?.points,aspect),r=features(hands.right?.points,aspect);
   if(samples!==null){
-    if(openPalm(l)&&openPalm(r)&&r.pinch>CONFIG.pinchOff){
+    if(openPalm(l)&&(!r||openPalm(r))){
       samples.push(l); say('message','Mantén las palmas abiertas: '+samples.length+'/'+CONFIG.neutralFrames);
       if(samples.length>=CONFIG.neutralFrames){neutral=calibration(samples);samples=neutral?null:[];say('message',neutral?'Calibración completada.':'Centro inestable; vuelve a intentarlo.');}
-    }else{samples=[];say('message','Muestra ambas palmas abiertas y quietas.');}
+    }else{samples=[];say('message','Muestra la palma izquierda abierta y quieta.');}
   }
   const result=interpret(l,r,neutral,previous);previous=result;
   say('left',result.left??(l?'No clasificada':'Sin seguimiento'));
   say('right',result.right??(r?'No clasificada':'Sin seguimiento'));
   say('gesture',result.command??'Sin gesto válido');
+  processGesture(result.command,ts);
 }
 async function start(){
   if(running||starting||document.hidden||document.getElementById('view-cv').hidden)return;
@@ -42,8 +48,49 @@ if($('video')){
   camera=new Camera($('video'));tracker=new HandTracker($('video'),$('canvas'));
   $('start').addEventListener('click',start);
   $('close').addEventListener('click',()=>closeCvPanel());
-  $('calibrate').addEventListener('click',()=>{if(running){neutral=null;samples=[];previous={};say('message','Muestra ambas palmas abiertas y quietas.');}});
+  $('calibrate').addEventListener('click',()=>{if(running){void disarm('Nueva calibración');neutral=null;samples=[];previous={};say('message','Muestra la palma izquierda abierta y quieta.');}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)closeCvPanel();});
   window.addEventListener('pagehide',()=>closeCvPanel());
-  setInterval(()=>{if(running&&performance.now()-last>CONFIG.loss){previous={};if(samples!==null)samples=[];for(const id of ['left','right','gesture'])say(id,'Sin seguimiento');}},100);
+  $('refresh').onclick=()=>bridge?.refresh();
+  $('power').onclick=async()=>{if(!bridge||powerPending)return;powerPending=true;try{await bridge.power();say('control','Encendido aceptado; habilita gestos.');}catch(e){say('control',e.message);}finally{powerPending=false;}};
+  $('arm').onclick=()=>{if(armed){void disarm('Desarmado por usuario');return;}if(!canArm())return;armed=true;controlEpoch++;neutralSeen=false;candidate=null;say('control','Armado: muestra una palma abierta en neutral.');};
+  $('stop').onclick=()=>void disarm('Parada solicitada',true);
+  window.addEventListener('offline',()=>void disarm('Red desconectada'));
+  setInterval(()=>{
+    if(!bridge||document.getElementById('view-cv').hidden)return;
+    const c=bridge.context(),label=s=>s==='online'?'Conectado':s==='checking'?'Verificando':s==='offline'?'Desconectado':'Sin verificar';
+    say('links','API: '+label(c.api)+' · RDS: '+label(c.rds)+' · WSS: '+label(c.ws)+' · ESP8266: '+(c.esp?'Lista':'No lista')+' · Catálogo: '+c.catalog);
+    $('power').disabled=powerPending||c.power||c.busy||!c.esp||c.rds!=='online'||c.ws!=='online'||cvEngaged();
+    $('arm').disabled=!armed&&!canArm();$('arm').textContent=armed?'Deshabilitar gestos':'Habilitar gestos';
+    if(armed&&!c.ready)void disarm('Conexión o autorización perdida');
+    if(running&&performance.now()-last>CONFIG.loss){previous={};if(samples!==null)samples=[];for(const id of ['left','right','gesture'])say(id,'Sin seguimiento');if(armed)void disarm('Sin fotogramas');}
+  },100);
+}
+
+function canArm(){const c=bridge?.context();return running&&samples===null&&performance.now()-last<=CONFIG.loss&&c?.ready&&!c.busy&&!pending&&!moving;}
+async function disarm(reason,force=false){
+  const mustStop=moving||pending||force;armed=false;neutralSeen=false;candidate=null;controlEpoch++;say('control',reason);
+  if(mustStop&&bridge){moving=false;try{await bridge.stop();say('accepted','DETENER solicitado / aceptado por despachador');}catch(e){say('control','PARADA NO CONFIRMADA: '+e.message);}}
+}
+function processGesture(command,ts){
+  if(!armed)return;
+  if(!bridge.context().ready){void disarm('Control no disponible');return;}
+  if(!command||command==='DETENER'){void disarm(command==='DETENER'?'Gesto DETENER':'Seguimiento perdido o ambiguo',command==='DETENER');return;}
+  if(command==='NEUTRO'){
+    if(moving||pending){void disarm('Neutral: parada y rearme requerido');return;}
+    if(candidate!=='NEUTRO'){candidate='NEUTRO';since=ts;}
+    if(ts-since>=CONFIG.stability){neutralSeen=true;say('control','Armado · esperando gesto');}
+    return;
+  }
+  if(moving||pending){if(candidate!==command)void disarm('Cambio de gesto: parada y rearme requerido');return;}
+  if(!neutralSeen)return;
+  if(candidate!==command){candidate=command;since=ts;return;}
+  if(ts-since<CONFIG.stability||bridge.context().busy)return;
+  const id=controlEpoch;pending=true;moving=true;neutralSeen=false;say('control','Enviando '+command);
+  bridge.send(command).then(response=>{
+    if(id!==controlEpoch)return;
+    if(!response||response.ignored||response.duplicate||!Number.isInteger(response.clientes_notificados))throw Error('Sin confirmación de registro');
+    say('accepted',response.comando+' · clientes notificados: '+response.clientes_notificados);
+    say('control','Orden aceptada; ejecución física no confirmada.');
+  }).catch(e=>{if(id===controlEpoch)void disarm('Error: '+e.message);}).finally(()=>{pending=false;});
 }

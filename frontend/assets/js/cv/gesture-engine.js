@@ -42,7 +42,9 @@ export function rightGesture(f,previous,cfg=CONFIG){
 export function interpret(left,right,neutral,previous={},cfg=CONFIG){
  if(fist(left)&&fist(right))return {command:'DETENER',left:'PUNO',right:'PUNO',reason:'Ambos puños'};
  const l=leftGesture(left,neutral,previous.left,cfg),r=rightGesture(right,previous.right,cfg);
- if(!left||!right)return {command:null,left:l,right:r,reason:'Falta una mano o lateralidad no fiable'};
+ if(!left&&!right)return {command:null,left:l,right:r,reason:'Sin manos'};
+ if(!left)return {command:r==='PUNO'?null:r,left:l,right:r,reason:'Mano derecha'};
+ if(!right)return {command:l,left:l,right:r,reason:'Mano izquierda'};
  if(!neutral)return {command:null,left:l,right:r,reason:'Calibración pendiente'};
  if(!l||!r||r==='PUNO')return {command:null,left:l,right:r,reason:!l?'Izquierda: palma no abierta, inclinación diagonal o fuera de neutral':r==='PUNO'?'Derecha: puño aislado; vuelve a neutral':'Derecha: combinación de dedos no reconocida'};
  if(l!=='NEUTRO'&&r!=='NEUTRO')return {command:'DETENER',left:l,right:r,reason:'Conflicto simultáneo'};
