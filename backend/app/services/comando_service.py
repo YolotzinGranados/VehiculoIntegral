@@ -90,7 +90,7 @@ class ComandoService:
             if not activo:
                 if es_detener(actual):
                     raise ConflictError("DETENER debe permanecer activo")
-                raise ConflictError("La base V2 no admite desactivar comandos individualmente; la asignación permanece activa")
+                self._proteger_demo(id_vehiculo, id_comando, conn)
             self._comandos.actualizar(id_vehiculo, id_comando, actual["nombre"], actual["codigo"],
                                      actual["descripcion"], activo, conn)
             return self.obtener_de_vehiculo(id_vehiculo, id_comando, conn)
