@@ -12,6 +12,21 @@ const toggles=new Set(['LUCES','MUTE','VELOCIDAD']);
 let bridge=null,armed=false,moving=false,pending=false,neutralSeen=false,candidate=null,since=0,controlEpoch=0,powerPending=false;
 export const cvEngaged=()=>armed||moving||pending||powerPending||stopPending;
 export function configureCv(value){bridge=value;}
+let lastHistoryPoll=0;
+export function cvCommandState(payload){
+  if(document.getElementById('view-cv').hidden)return;
+  if(payload.source!=='cv'&&!payload.isStop)return;
+  const name=payload.command?.nombre||'DETENER';
+  if(payload.state==='sending'){say('request',name+' · enviando a FastAPI');return;}
+  if(payload.state==='error'){say('request',name+' · error: '+(payload.error?.message||'Sin respuesta'));void bridge?.history();return;}
+  if(payload.state==='accepted'||payload.state==='stopped'){
+    const r=payload.response;
+    if(!r||r.comando!==name)return;
+    say('accepted',r.comando+' · código '+r.codigo+' · '+(r.fecha_hora||'Fecha no disponible'));
+    say('request',name+' · registro confirmado por API · '+r.clientes_notificados+' cliente(s) WSS notificados');
+    void bridge?.history();
+  }
+}
 export function cvEvent(message){
  if(document.getElementById('view-cv').hidden||message.tipo!=='movimiento')return;
  if(Number(message.id_vehiculo)!==Number(bridge?.context().vehicleId))return;
@@ -79,7 +94,9 @@ if($('video')){
   window.addEventListener('offline',()=>void disarm('Red desconectada'));
   setInterval(()=>{
     if(!bridge||document.getElementById('view-cv').hidden)return;
-    const c=bridge.context(),label=s=>s==='online'?'Conectado':s==='checking'?'Verificando':s==='offline'?'Desconectado':'Sin verificar';
+    const c=bridge.context();
+    if(performance.now()-lastHistoryPoll>=5000){lastHistoryPoll=performance.now();void bridge.history();}
+    const label=s=>s==='online'?'Conectado':s==='checking'?'Verificando':s==='offline'?'Desconectado':'Sin verificar';
     say('links','API: '+label(c.api)+' · RDS: '+label(c.rds)+' · WSS: '+label(c.ws)+' · ESP8266: '+(c.esp?'Lista':'No lista')+' · Catálogo: '+c.catalog);
     $('power').textContent=c.power?'Vehículo encendido':'Encender vehículo';
     say('power-state',c.power?'Control encendido en esta sesión · '+(c.esp?'ESP8266 lista':'ESP8266 no lista'):'Control no habilitado en esta sesión');
@@ -168,10 +185,11 @@ function processGesture(command,ts,handVisible){
   bridge.send(command).then(response=>{
     if(id!==controlEpoch)return;
     if(!response||response.comando!==command||response.ignored||response.duplicate||!Number.isInteger(response.clientes_notificados))throw Error('Sin confirmación de registro');
+    if(response.clientes_notificados===0)throw Error('RDS aceptó el movimiento, pero ningún cliente WSS fue notificado');
     say('accepted',response.comando+' · código '+response.codigo+' · clientes notificados: '+response.clientes_notificados);
     say('request',command+' · API aceptada / RDS registrado');
     say('gate','API confirmó el registro.');
     say('control','Orden aceptada; ejecución física no confirmada.');
     void bridge.history();
-  }).catch(e=>{if(id===controlEpoch){say('request',command+' · error: '+e.message);void disarm('Error: '+e.message);}}).finally(()=>{pending=false;});
+  }).catch(e=>{if(id===controlEpoch){say('request',command+' · error: '+e.message);void bridge.history();void disarm('Error: '+e.message);}}).finally(()=>{pending=false;});
 }

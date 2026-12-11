@@ -1,5 +1,5 @@
 import { configureSensorial, closeSensorial, sensorialEngaged, sensorialEvent } from './sensorial/panel.js';
-import { closeCvPanel, configureCv, cvEngaged, cvEvent } from './cv/panel.js';
+import { closeCvPanel, configureCv, cvEngaged, cvEvent, cvCommandState } from './cv/panel.js';
 import { ALIASES as CV_ALIASES } from './cv/config.js';
 import { MonitorView } from './ui/monitor-view.js';
 import { APP_CONFIG } from './config/app-config.js';
@@ -241,6 +241,7 @@ function showError(title, error) {
 }
 
 function handleCommandState(payload) {
+  cvCommandState(payload);
   if (['accepted', 'stopped'].includes(payload.state)) {
     monitorView.refresh();
   }
