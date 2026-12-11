@@ -13,11 +13,11 @@ from app.services.comando_service import ComandoService
 
 def command_fixture():
     official = {
-        19: dict(id_comando=19, nombre="DETENER", codigo=0, descripcion=None),
+        13: dict(id_comando=13, nombre="DETENER", codigo=0, descripcion=None),
         1: dict(id_comando=1, nombre="AVANZAR", codigo=1, descripcion="Frontal"),
         2: dict(id_comando=2, nombre="RETROCEDER", codigo=2, descripcion="Reversa"),
     }
-    assignments = {(2, 19): True, (2, 1): True}
+    assignments = {(2, 13): True, (2, 1): True}
     connection, db, executor, vehicles, demos = (Mock() for _ in range(5))
     db.connection.side_effect = db.transaction.side_effect = lambda: nullcontext(connection)
     demos.listar.return_value = [{"id_demo": 10, "nombre": "Desplazamiento frontal"}]
@@ -25,7 +25,13 @@ def command_fixture():
     cursor = connection.cursor.return_value
 
     def select(sql, parameters):
+        if sql.startswith("DELETE vc"):
+            vehicle, command = parameters
+            cursor.rowcount = int((vehicle, command) in assignments)
+            assignments.pop((vehicle, command), None)
+            return
         assert "FROM vehiculo_comandos" in sql
+        assert "c.activo" not in sql
         vehicle, = parameters
         cursor.fetchall.return_value = [
             row.copy() for command_id, row in official.items() if (vehicle, command_id) not in assignments
@@ -88,13 +94,13 @@ def test_command_assignments_v2_api(monkeypatch):
     assert [row["id_comando"] for row in client.get(path + "/catalogo").json()] == [2]
 
     assert client.post(path + "/1/actualizar", json={"nombre": "NUEVO"}).status_code == 409
-    assert client.post(path + "/19/actualizar", json={"activo": False}).status_code == 409
-    assert client.post(path + "/19/eliminar").status_code == 409
+    assert client.post(path + "/13/actualizar", json={"activo": False}).status_code == 409
+    assert client.post(path + "/13/eliminar").status_code == 409
     demos.obtener_movimientos.return_value = [{"id_comando": 1}]
     assert client.post(path + "/1/actualizar", json={"activo": False}).status_code == 409
     assert client.post(path + "/1/eliminar").status_code == 409
     demos.obtener_movimientos.return_value = []
-    assert client.post(path + "/1/actualizar", json={"activo": False}).json()["activo"] is False
+    assert client.post(path + "/1/actualizar", json={"activo": False}).status_code == 409
     assert client.post(path + "/1/actualizar", json={"activo": True}).json()["activo"] is True
     assert client.post(path + "/1/eliminar").status_code == 200
     assert (1, 1) not in assignments
