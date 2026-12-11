@@ -162,7 +162,7 @@ def eliminar_demos_vacias(
             continue
         try:
             # DemoService valida pertenencia y elimina mediante sp_eliminar_demo.
-            servicio.eliminar(item["id_vehiculo"], item["id_demo"])
+            servicio.eliminar_vacia(item["id_vehiculo"], item["id_demo"])
             eliminadas.append(item)
         except Exception as exc:
             omitidas.append({**item, "motivo": str(exc)})
