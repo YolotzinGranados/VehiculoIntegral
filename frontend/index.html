@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./assets/css/auth.css">
   <link rel="stylesheet" href="./assets/css/lab-cv.css?v=3">
   <link rel="stylesheet" href="./assets/css/sensorial.css?v=7">
-  <link rel="stylesheet" href="./assets/css/digital-twin.css?v=4">
+  <link rel="stylesheet" href="./assets/css/digital-twin.css?v=5">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
   <style>
     #view-monitor .demo-card, .app-shell .action-card, .app-shell .ws-event,
@@ -150,6 +150,60 @@
       <button id="tab-sensorial" role="tab" aria-selected="false" aria-controls="view-sensorial" tabindex="-1" type="button"><i class="bi bi-phone" aria-hidden="true"></i> Sensorial</button>
       </nav>
       </div>
+
+        <section id="digital-twin" class="panel-card twin-panel" aria-labelledby="twin-title">
+          <header class="twin-heading">
+            <div><p class="eyebrow">GEMELO DIGITAL / SINCRONIZACIÓN</p><h3 id="twin-title">Excavadora 970 TOP</h3></div>
+            <span class="twin-mode">DEMO LOCAL · REAL BLOQUEADO</span>
+          </header>
+          <div class="twin-layout">
+            <div class="twin-stage" id="twin-stage">
+              <div id="twin-canvas" class="twin-canvas" role="img" aria-label="Vista tridimensional de la excavadora virtual"></div>
+              <p id="twin-placeholder" class="twin-placeholder">Selecciona el GLB para visualizar la excavadora.</p>
+              <div class="twin-toolbar" aria-label="Controles de cámara">
+                <button type="button" id="twin-reset" disabled aria-label="Restablecer cámara"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+                <button type="button" id="twin-in" disabled aria-label="Acercar"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
+                <button type="button" id="twin-out" disabled aria-label="Alejar"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
+                <button type="button" id="twin-full" disabled aria-label="Alternar pantalla completa"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <aside class="twin-info">
+              <dl><dt>Modelo</dt><dd id="twin-model">Sin cargar</dd><dt>Pose</dt><dd id="twin-pose">Estática · no validada</dd><dt>Modo REAL</dt><dd>Desarmado / no disponible</dd><dt>Último comando DEMO local</dt><dd id="twin-demo-last">—</dd></dl>
+              <details class="twin-extra"><summary>Seguimiento, DEMO y configuración</summary>
+              <div class="twin-extra-body">
+              <div class="twin-demo-controls" aria-label="Seguimiento de eventos">
+                <p class="eyebrow">SEGUIMIENTO WSS · SOLO LECTURA</p>
+                <dl><dt>Conexión</dt><dd id="twin-wss-state">Desconectado</dd><dt>Último comando registrado</dt><dd id="twin-wss-command">—</dd><dt>Origen / estado</dt><dd id="twin-wss-source">—</dd></dl>
+                <label><input type="checkbox" id="twin-follow" disabled> Representar eventos en 3D</label>
+                <p class="twin-note">Pose estimada, no telemetría. Al habilitar seguimiento se bloquean los botones DEMO, excepto STOP virtual. No envía órdenes a la ESP8266.</p>
+              </div>
+              <div class="twin-demo-controls" aria-label="Simulación local del desplazamiento">
+                <p class="eyebrow">DEMO · DESPLAZAMIENTO</p>
+                <div class="twin-drive-grid">
+                  <button type="button" data-twin-drive="AVANZAR" disabled>↑ Avanzar</button>
+                  <button type="button" data-twin-drive="GIRAR_IZQUIERDA" disabled>← Izquierda</button>
+                  <button type="button" data-twin-drive="DETENER" class="twin-demo-stop" disabled>STOP virtual</button>
+                  <button type="button" data-twin-drive="GIRAR_DERECHA" disabled>Derecha →</button>
+                  <button type="button" data-twin-drive="RETROCEDER" disabled>↓ Retroceder</button>
+                </div>
+                <p class="eyebrow">DEMO · PLATAFORMA</p>
+                <div class="twin-drive-grid"><button style="grid-column:1" type="button" data-twin-drive="TORRETA_IZQUIERDA" disabled>↶ Girar plataforma</button><button style="grid-column:3" type="button" data-twin-drive="TORRETA_DERECHA" disabled>Girar plataforma ↷</button></div>
+                <p id="twin-turret-state" class="twin-note">Plataforma: esperando modelo verificado</p>
+                <button type="button" class="twin-secondary" id="twin-demo-reset" disabled>Restablecer pose virtual</button>
+                <p id="twin-demo-state" role="status">Carga un GLB V6 compatible</p>
+                <p id="twin-track-visual" class="twin-note">Bandas: esperando modelo compatible</p>
+                <p id="twin-track-state">Izq. 0 / Der. 0 mm/s (simulados)</p>
+                <p class="twin-note">Órdenes locales de hasta 1 s. Brazo y cucharón bloqueados. Plataforma solo para el V6 verificado; recorrido muestreado, no certificado. STOP virtual no detiene el vehículo físico.</p>
+              </div>
+              <label class="twin-file-label" for="twin-file">Abrir GLB local (alternativa)</label>
+              <input id="twin-file" type="file" accept=".glb,model/gltf-binary">
+              <button class="twin-secondary" type="button" id="twin-hosted">Cargar modelo publicado</button>
+              <p class="twin-note">Validación geométrica pendiente. Los controles de cámara no envían comandos ni escriben en RDS.</p>
+              </div></details>
+              <p id="twin-status" role="status" aria-live="polite">Visor sin capacidad de actuación física.</p>
+            </aside>
+          </div>
+        </section>
 
       <section
         id="view-control"
@@ -603,56 +657,6 @@
 <p class="eyebrow">FUNCIONES AUXILIARES</p><div id="sen-mechanisms" class="sensor-actions sensor-mechanisms"><button type="button" class="btn btn-accent" data-intent="ABRIR"><i class="bi bi-arrows-angle-expand" aria-hidden="true"></i> Abrir pala</button><button type="button" class="btn btn-accent" data-intent="CERRAR"><i class="bi bi-arrows-angle-contract" aria-hidden="true"></i> Cerrar pala</button><button type="button" class="btn btn-accent" data-intent="BRAZO_SUBIR"><i class="bi bi-arrow-up" aria-hidden="true"></i> Subir brazo</button><button type="button" class="btn btn-accent" data-intent="BRAZO_BAJAR"><i class="bi bi-arrow-down" aria-hidden="true"></i> Bajar brazo</button><button type="button" class="btn btn-accent" data-intent="LUZ"><i class="bi bi-lightbulb" aria-hidden="true"></i> Luz</button><button type="button" class="btn btn-accent" data-intent="SONIDO"><i class="bi bi-volume-up" aria-hidden="true"></i> Sonido</button></div>
 <dl class="sensor-trace"><div><dt>Estado de ejecución</dt><dd id="sen-operation" aria-live="polite">Desarmado</dd></div><div><dt>Comando solicitado</dt><dd id="sen-requested">—</dd></div><div><dt><i class="bi bi-database"></i> Última solicitud API / RDS</dt><dd id="sen-result">—</dd></div><div><dt><i class="bi bi-broadcast"></i> Último evento WSS</dt><dd id="sen-event">—</dd></div></dl>
 <section class="sensor-history" aria-labelledby="sen-history-title"><div class="panel-heading"><h3 id="sen-history-title">Últimos 10 movimientos · RDS</h3><span id="sen-history-count">0 / 10</span></div><p id="sen-history-feedback" role="status">Consultando historial…</p><button type="button" id="sen-history-refresh" class="btn btn-accent">Actualizar historial</button><div class="sensor-history-scroll" tabindex="0" role="region" aria-label="Historial RDS"><table class="history-table"><thead><tr><th>Movimiento</th><th>Código</th><th>Origen</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="sen-history"></tbody></table></div></section><details class="sensor-details"><summary>Catálogo y asociaciones disponibles</summary><ul id="sen-catalog" class="sensor-catalog"></ul></details><details class="sensor-details"><summary>Guía de gestos</summary><p>Desde neutral: inclina hacia atrás para avanzar, hacia enfrente para retroceder, a la izquierda para ir a la derecha y a la derecha para ir a la izquierda. En Control de pala usa las mismas inclinaciones: atrás sube, enfrente baja, izquierda gira la pala a la derecha y derecha gira la pala a la izquierda. Cambiar de modo desarma, solicita DETENER si está habilitado el envío físico y requiere calibrar nuevamente. Agita lateralmente tres impulsos alternos para luces. Si existe APAGAR_LUCES se usa; de otro modo LUCES alterna su estado. Suelta para detener.</p></details></article></div></section>
-        <section id="digital-twin" class="panel-card twin-panel" aria-labelledby="twin-title">
-          <header class="twin-heading">
-            <div><p class="eyebrow">GEMELO DIGITAL / SINCRONIZACIÓN</p><h3 id="twin-title">Excavadora 970 TOP</h3></div>
-            <span class="twin-mode">DEMO LOCAL · REAL BLOQUEADO</span>
-          </header>
-          <div class="twin-layout">
-            <div class="twin-stage" id="twin-stage">
-              <div id="twin-canvas" class="twin-canvas" role="img" aria-label="Vista tridimensional de la excavadora virtual"></div>
-              <p id="twin-placeholder" class="twin-placeholder">Selecciona el GLB para visualizar la excavadora.</p>
-              <div class="twin-toolbar" aria-label="Controles de cámara">
-                <button type="button" id="twin-reset" disabled aria-label="Restablecer cámara"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
-                <button type="button" id="twin-in" disabled aria-label="Acercar"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
-                <button type="button" id="twin-out" disabled aria-label="Alejar"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
-                <button type="button" id="twin-full" disabled aria-label="Alternar pantalla completa"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i></button>
-              </div>
-            </div>
-            <aside class="twin-info">
-              <dl><dt>Modelo</dt><dd id="twin-model">Sin cargar</dd><dt>Pose</dt><dd id="twin-pose">Estática · no validada</dd><dt>Modo REAL</dt><dd>Desarmado / no disponible</dd><dt>Último comando DEMO local</dt><dd id="twin-demo-last">—</dd></dl>
-              <div class="twin-demo-controls" aria-label="Seguimiento de eventos">
-                <p class="eyebrow">SEGUIMIENTO WSS · SOLO LECTURA</p>
-                <dl><dt>Conexión</dt><dd id="twin-wss-state">Desconectado</dd><dt>Último comando registrado</dt><dd id="twin-wss-command">—</dd><dt>Origen / estado</dt><dd id="twin-wss-source">—</dd></dl>
-                <label><input type="checkbox" id="twin-follow" disabled> Representar eventos en 3D</label>
-                <p class="twin-note">Pose estimada, no telemetría. Al habilitar seguimiento se bloquean los botones DEMO, excepto STOP virtual. No envía órdenes a la ESP8266.</p>
-              </div>
-              <div class="twin-demo-controls" aria-label="Simulación local del desplazamiento">
-                <p class="eyebrow">DEMO · DESPLAZAMIENTO</p>
-                <div class="twin-drive-grid">
-                  <button type="button" data-twin-drive="AVANZAR" disabled>↑ Avanzar</button>
-                  <button type="button" data-twin-drive="GIRAR_IZQUIERDA" disabled>← Izquierda</button>
-                  <button type="button" data-twin-drive="DETENER" class="twin-demo-stop" disabled>STOP virtual</button>
-                  <button type="button" data-twin-drive="GIRAR_DERECHA" disabled>Derecha →</button>
-                  <button type="button" data-twin-drive="RETROCEDER" disabled>↓ Retroceder</button>
-                </div>
-                <p class="eyebrow">DEMO · PLATAFORMA</p>
-                <div class="twin-drive-grid"><button style="grid-column:1" type="button" data-twin-drive="TORRETA_IZQUIERDA" disabled>↶ Girar plataforma</button><button style="grid-column:3" type="button" data-twin-drive="TORRETA_DERECHA" disabled>Girar plataforma ↷</button></div>
-                <p id="twin-turret-state" class="twin-note">Plataforma: esperando modelo verificado</p>
-                <button type="button" class="twin-secondary" id="twin-demo-reset" disabled>Restablecer pose virtual</button>
-                <p id="twin-demo-state" role="status">Carga un GLB V6 compatible</p>
-                <p id="twin-track-visual" class="twin-note">Bandas: esperando modelo compatible</p>
-                <p id="twin-track-state">Izq. 0 / Der. 0 mm/s (simulados)</p>
-                <p class="twin-note">Órdenes locales de hasta 1 s. Brazo y cucharón bloqueados. Plataforma solo para el V6 verificado; recorrido muestreado, no certificado. STOP virtual no detiene el vehículo físico.</p>
-              </div>
-              <label class="twin-file-label" for="twin-file">Abrir GLB local (alternativa)</label>
-              <input id="twin-file" type="file" accept=".glb,model/gltf-binary">
-              <button class="twin-secondary" type="button" id="twin-hosted">Cargar modelo publicado</button>
-              <p id="twin-status" role="status" aria-live="polite">Visor sin capacidad de actuación física.</p>
-              <p class="twin-note">Validación geométrica pendiente. Los controles de cámara no envían comandos ni escriben en RDS.</p>
-            </aside>
-          </div>
-        </section>
     </main>
 
     <footer class="app-footer">
@@ -675,5 +679,5 @@
     </footer>
   </div>
 
-<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js"></script><script type="module" src="./assets/js/twin/panel.js?v=7"></script></body>
+<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js"></script><script type="module" src="./assets/js/twin/panel.js?v=8"></script></body>
 </html>

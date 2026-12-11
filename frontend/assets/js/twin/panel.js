@@ -46,7 +46,16 @@ function resize() {
   const w = viewport.clientWidth, h = viewport.clientHeight;
   if (w < 1 || h < 1) return;
   engine.renderer.setSize(w,h,false);
-  engine.camera.aspect = w/h;
+  const previousAspect = engine.camera.aspect;
+  const nextAspect = w/h;
+  // Compensa el encuadre horizontal sin restablecer la órbita ni la pose.
+  if (currentModel && previousAspect > 0 && nextAspect !== previousAspect) {
+    const ratio = Math.min(1,previousAspect) / Math.min(1,nextAspect);
+    const delta = engine.camera.position.clone().sub(engine.orbit.target);
+    const distance = Math.min(engine.orbit.maxDistance,Math.max(engine.orbit.minDistance,delta.length()*ratio));
+    if (delta.lengthSq() > 0) engine.camera.position.copy(engine.orbit.target).add(delta.setLength(distance));
+  }
+  engine.camera.aspect = nextAspect;
   engine.camera.updateProjectionMatrix();
   render();
 }
@@ -117,7 +126,7 @@ function frameModel(model) {
   const extent = Math.max(size.x,size.y,size.z);
   if (!Number.isFinite(extent) || extent <= 0 || bounds.isEmpty()) throw Error('Geometría vacía o inválida.');
   orbit.target.copy(center);
-  const distance = extent * 1.75 / Math.min(1,Math.max(.45,camera.aspect));
+  const distance = extent * 1.75 / Math.min(1,Math.max(.1,camera.aspect));
   camera.position.copy(center).add(new THREE.Vector3(.65,.65,1.5).normalize().multiplyScalar(distance));
   camera.near = Math.max(extent/1000,.00001);
   camera.far = Math.max(extent*40,4);
