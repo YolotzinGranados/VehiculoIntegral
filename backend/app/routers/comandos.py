@@ -59,10 +59,10 @@ def crear_comando(id_vehiculo: IdVehiculo, datos: ComandoIn,
     "/{id_comando}/actualizar",
     response_model=ComandoOut,
     dependencies=[Depends(requiere_admin), Depends(requiere_vehiculo)],
-    summary="Validar una asignación",
+    summary="Cambiar el estado de una asignación",
     description=(
-        "V2 no permite desactivar asignaciones individualmente. Los datos del catálogo son inmutables.\n\n"
-        "**Stored Procedures:** `sp_obtener_comandos_vehiculo` (pertenencia y duplicados), `sp_actualizar_comando`."
+        "El estado es por vehículo (requiere migración de compatibilidad V2). Los datos del catálogo son inmutables.\n\n"
+        "**Stored Procedures:** `sp_obtener_comandos_vehiculo` (pertenencia); actualización de la relación por vehículo."
     ),
     responses={**AUTH, **NO_ENCONTRADO, **CONFLICTO, **BD},
 )
