@@ -195,7 +195,6 @@
 #view-monitor .demo-card,
 #view-monitor .action-card,
 #view-monitor .ws-event,
-#view-control .demo-card,
 #view-control .action-card {
   display: none !important;
 }
