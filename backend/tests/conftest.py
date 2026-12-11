@@ -3,6 +3,7 @@ import os
 # Configuración falsa ANTES de importar la app (no se conecta a ningún RDS real).
 AUTH_SECRET = "test-auth-secret-" + "x" * 48
 os.environ.update(
+    DB_NAME="vehiculo_iot_v2",
     DB_HOST="fake",
     DB_USER="fake",
     DB_PASSWORD="fake",
