@@ -25,6 +25,13 @@ def command_fixture():
     cursor = connection.cursor.return_value
 
     def select(sql, parameters):
+        if sql.startswith("UPDATE vehiculo_comandos"):
+            active, vehicle, command, guard = parameters
+            assert active == guard
+            cursor.rowcount = int((vehicle, command) in assignments)
+            if cursor.rowcount:
+                assignments[vehicle, command] = bool(active)
+            return
         if sql.startswith("DELETE vc"):
             vehicle, command = parameters
             cursor.rowcount = int((vehicle, command) in assignments)
@@ -100,7 +107,8 @@ def test_command_assignments_v2_api(monkeypatch):
     assert client.post(path + "/1/actualizar", json={"activo": False}).status_code == 409
     assert client.post(path + "/1/eliminar").status_code == 409
     demos.obtener_movimientos.return_value = []
-    assert client.post(path + "/1/actualizar", json={"activo": False}).status_code == 409
+    assert client.post(path + "/1/actualizar", json={"activo": False}).json()["activo"] is False
+    assert assignments[2, 1] is True
     assert client.post(path + "/1/actualizar", json={"activo": True}).json()["activo"] is True
     assert client.post(path + "/1/eliminar").status_code == 200
     assert (1, 1) not in assignments
