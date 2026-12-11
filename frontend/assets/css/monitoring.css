@@ -190,3 +190,12 @@
   .latest-card,.history-card { padding:14px; }
   .history-table th,.history-table td { padding:10px 8px; }
 }
+
+/* Ocultar paneles de diagnóstico y acciones sin desmontar sus controladores. */
+#view-monitor .demo-card,
+#view-monitor .action-card,
+#view-monitor .ws-event,
+#view-control .demo-card,
+#view-control .action-card {
+  display: none !important;
+}
