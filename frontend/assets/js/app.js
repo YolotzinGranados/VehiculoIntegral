@@ -76,6 +76,12 @@ async function openSolPanel() {
       if (c.nombre === 'ENCENDIDO') return toggleControlPower(c);
       return dispatcher.send(c, {source:'sol'});
     },
+    async listDemos() {
+      check();
+      const rows = await demoApi.getDemos(); check();
+      if (!Array.isArray(rows)) throw new Error("Catálogo de DEMOS inválido.");
+      return rows.filter(d => d.activo === true);
+    },
     async startDemo(id) {
       check();
       if (!hasControlAccess() || manualControlActive() || dispatcher.isBusy() || demoController.isActive()) throw new Error('Control no disponible.');
@@ -84,7 +90,7 @@ async function openSolPanel() {
       if (!demoController.demos.some(d => Number(d.id_demo) === Number(id))) throw new Error('DEMO no asignada.');
       demoController.select(id); return runDemoRequest(() => demoController.start());
     },
-    async cancelDemo() { check(); if (demoController.isActive()) return runDemoRequest(() => demoController.cancel()); }
+    async cancelDemo(explicit=false) { check(); if (explicit || demoController.isActive()) return runDemoRequest(() => demoController.cancel()); }
   });
   const host = $('#sol-native-root');
   if (!host.shadowRoot) {
@@ -96,7 +102,7 @@ async function openSolPanel() {
     root.append(css, native, $('#sol-native-template').content.cloneNode(true));
   }
   try {
-    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-9').catch(error=>{solLoad=null;throw error;});
+    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-10').catch(error=>{solLoad=null;throw error;});
     await solLoad;
     if (allowed()) await window.__SOL_NATIVE_API__.connect();
   } catch (error) {

@@ -51,8 +51,8 @@ _GROQ_ALIASES = {
     "GIRAR_DERECHA": ("da vuelta a la derecha", "muevete hacia la derecha", "por favor gira hacia la derecha", "gira a la derecha", "gira hacia la derecha", "gira para la derecha", "girar derecha", "girar a la derecha", "derecha"),
     "SUBIR_BRAZO": ("eleva el brazo", "levanta brazo", "mueve el brazo hacia arriba", "sube el brazo", "subir brazo", "levanta el brazo", "subir el brazo"),
     "BAJAR_BRAZO": ("desciende el brazo", "mueve el brazo hacia abajo", "necesito que muevas el brazo hacia abajo", "baja el brazo", "bajar brazo", "bajar el brazo"),
-    "ABRIR_PALA": ("abre el cucharon", "abre el cazo", "abre la pala", "abrir pala", "abrir la pala"),
-    "CERRAR_PALA": ("cierra el cucharon", "cierra el cazo", "cierra la pala", "cerrar pala", "cerrar la pala"),
+    "ABRIR_PALA": ("abre pala", "abrir el cucharon", "abre cucharon", "abre la cuchara", "abre la pala por completo", "quiero que abras la pala", "necesito que abras la pala", "abre el cucharon", "abre el cazo", "abre la pala", "abrir pala", "abrir la pala"),
+    "CERRAR_PALA": ("cierra pala", "cerrar el cucharon", "cierra cucharon", "cierra la cuchara", "cierra la pala por completo", "quiero que cierres la pala", "necesito que cierres la pala", "cierra el cucharon", "cierra el cazo", "cierra la pala", "cerrar pala", "cerrar la pala"),
     "SUBIR_PALA": ("eleva la pala", "levanta pala", "me gustaria que levantaras la pala", "sube el cucharon", "sube la pala", "subir pala", "levanta la pala"),
     "BAJAR_PALA": ("desciende la pala", "mueve la pala hacia abajo", "baja el cucharon", "baja la pala", "bajar pala"),
     "PALA_IZQUIERDA": ("mueve el cucharon hacia la izquierda", "gira el cucharon a la izquierda", "pala izquierda", "gira pala a la izquierda", "gira pala hacia la izquierda", "gira pala para la izquierda", "gira la pala a la izquierda", "gira la pala hacia la izquierda", "gira la pala para la izquierda", "girar pala a la izquierda", "girar pala hacia la izquierda", "girar pala para la izquierda", "girar la pala a la izquierda", "girar la pala hacia la izquierda", "girar la pala para la izquierda", "mueve pala a la izquierda", "mueve pala hacia la izquierda", "mueve pala para la izquierda", "mueve la pala a la izquierda", "mueve la pala hacia la izquierda", "mueve la pala para la izquierda", "mover pala a la izquierda", "mover pala hacia la izquierda", "mover pala para la izquierda", "mover la pala a la izquierda", "mover la pala hacia la izquierda", "mover la pala para la izquierda"),
@@ -116,7 +116,8 @@ def _groq_alias(transcript: str, catalog: list[dict]) -> str | None:
     parts = [p.strip() for p in re.split(r"[,;.!]+", text) if p.strip()]
     if len(parts) > 1 and len(set(parts)) == 1:
         text = parts[0]
-    intents = [name for name, phrases in _GROQ_ALIASES.items() if text in phrases]
+    bucket_text = re.sub(r"^sol,? ", "", text)
+    intents = [name for name, phrases in _GROQ_ALIASES.items() if text in phrases or (name in {"ABRIR_PALA", "CERRAR_PALA"} and bucket_text in phrases)]
     if len(intents) != 1:
         return None
     matches = _resolve_motion(intents[0], catalog)

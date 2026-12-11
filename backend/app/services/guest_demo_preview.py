@@ -52,18 +52,20 @@ def demo_intent(text):
 def customer_demo_intent(text):
     """Customer requests resolve against assigned live rows, never guest seed IDs."""
     phrase = re.sub(r"^por favor,? |,? por favor$", "", normalize(text))
-    legacy = demo_intent(text)
+    phrase = re.sub(r"^sol,? ", "", phrase)
+    phrase = re.sub(r"\b(?:demo[’\']s|de mos)\b", "demos", phrase)
+    legacy = demo_intent(phrase)
     if legacy and legacy[0] in {"lista", "cancelar"}:
         return legacy
-    if phrase in {"muestra las demos", "lista demos", "consulta demos", "catalogo de demos"}:
+    if phrase in {"muestra las demos", "lista demos", "consulta demos", "catalogo de demos", "demos", "muestrame demos", "mostrar demos", "que demos tenemos", "que demos estan disponibles", "muestrame las demos disponibles", "lista de demos", "dame las demos", "dame el catalogo de demos", "consulta las demostraciones"}:
         return ("lista", None)
-    if phrase in {"cancela demo", "detener demo", "para la demo"}:
+    if phrase in {"cancela demo", "detener demo", "para la demo", "deten demo", "cancelar la demo", "detener la demostracion", "detener la demo", "cancela la demo actual", "deten la demo actual", "para la demostracion"}:
         return ("cancelar", None)
-    match = re.fullmatch(r"(?:(?:ejecuta|ejecutar|inicia|iniciar|realiza|haz|muestrame|quiero ver|quiero que ejecutes|necesito que realices) )?(?:(?:la|una) )?(?:demo|demostracion)(?: numero| de)? (.+)", phrase)
+    match = re.fullmatch(r"(?:(?:ejecuta|ejecutar|inicia|iniciar|realiza|haz|muestrame|quiero ver|quiero que ejecutes|necesito que realices) )?(?:(?:la|una) )?(?:demo|demostracion)(?: numero| id| de)? (.+)", phrase)
     if not match:
         return None
-    target = match.group(1)
-    if re.search(r"[;.!?]|\b(?:no|nunca|y|luego|despues)\b", target):
+    target = re.sub(r"^(?:numero|id)\s+", "", match.group(1)).strip()
+    if re.search(r"[;.!?]|\b(?:no|nunca|luego|despues)\b", target):
         return None
     numbers = {"uno":1,"dos":2,"tres":3,"cuatro":4,"cinco":5,"seis":6,"siete":7,"ocho":8,"nueve":9,"diez":10,"once":11,"doce":12,"trece":13,"catorce":14,"quince":15}
     return ("demo", int(target) if target.isascii() and target.isdigit() and len(target) <= 9 else numbers.get(target, target))

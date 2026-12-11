@@ -126,3 +126,12 @@ def test_exact_actuator_wins_and_duplicates_reject():
 def test_customer_dynamic_demos(phrase,expected):
     from app.services.guest_demo_preview import customer_demo_intent
     assert customer_demo_intent(phrase)==expected
+
+@pytest.mark.parametrize("phrase,name",[("Abre pala","ABRIR_PALA"),("Cierra pala","CERRAR_PALA"),("Sol, abre la pala","ABRIR_PALA"),("Quiero que cierres la pala","CERRAR_PALA"),("Gira a la izquierda","GIRAR_IZQUIERDA"),("Gira a la derecha","GIRAR_DERECHA"),("Detente","DETENER"),("Sube la pala","SUBIR_PALA"),("Baja la pala","BAJAR_PALA"),("Gira la pala a la izquierda","PALA_IZQUIERDA"),("Gira la pala a la derecha","PALA_DERECHA"),("Avanza","AVANZAR"),("Retrocede","RETROCEDER"),("Luces","LUCES"),("Mute","MUTE"),("Velocidad","VELOCIDAD")])
+def test_targeted_aliases_and_regressions(phrase,name):
+    assert voice._groq_alias(phrase,CAT)==name
+
+@pytest.mark.parametrize("phrase,expected",[("Sol, muéstrame las DEMOS",("lista",None)),("Demos",("lista",None)),("Inicia la DEMO ID 15",("demo",15)),("Ejecuta la DEMO de giro y avance",("demo","giro y avance")),("Detén la demo actual",("cancelar",None)),("No canceles la demo",None)])
+def test_targeted_demo_phrases(phrase,expected):
+    from app.services.guest_demo_preview import customer_demo_intent
+    assert customer_demo_intent(phrase)==expected

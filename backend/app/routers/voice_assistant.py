@@ -499,7 +499,7 @@ async def interpretar_voz_cliente(
         allowed = {int(row["id_demo"]) for row in assigned}
         rows = await run_in_threadpool(demos.listar, vehicle_id)
         matches = [d for d in rows if int(d["id_demo"]) in allowed and d.get("activo")
-                   and (int(d["id_demo"]) == target if isinstance(target, int) else demo_normalize(d["nombre"]) == target)]
+                   and (int(d["id_demo"]) == target if isinstance(target, int) else demo_normalize(d["nombre"]) in {target, "demo " + target, "demostracion " + target})]
         if len(matches) != 1:
             return VoiceInterpretOut(valido=False, transcripcion=transcript, mensaje="DEMO no asignada, inactiva o nombre ambiguo.")
         selected = matches[0]
