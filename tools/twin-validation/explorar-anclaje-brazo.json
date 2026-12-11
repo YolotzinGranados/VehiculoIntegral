@@ -1,0 +1,41 @@
+{
+  "reference_sha256": "1c76a87f0d502e6e1a146212fb769c4ade49de8e7fc651d3106e179418039dba",
+  "sweep_deg": [
+    -10,
+    10
+  ],
+  "step_deg": 1,
+  "candidates": [
+    {
+      "raised_base_anchor_mm": 2,
+      "samples": 21,
+      "samples_with_surface_contacts": 21,
+      "contact_pair": "piston_boom_vastago/torreta"
+    },
+    {
+      "raised_base_anchor_mm": 4,
+      "samples": 21,
+      "samples_with_surface_contacts": 21,
+      "contact_pair": "piston_boom_vastago/torreta"
+    },
+    {
+      "raised_base_anchor_mm": 6,
+      "samples": 21,
+      "samples_with_surface_contacts": 21,
+      "contact_pair": "piston_boom_vastago/torreta"
+    },
+    {
+      "raised_base_anchor_mm": 8,
+      "samples": 21,
+      "samples_with_surface_contacts": 21,
+      "contact_pair": "piston_boom_vastago/torreta"
+    },
+    {
+      "raised_base_anchor_mm": 10,
+      "samples": 21,
+      "samples_with_surface_contacts": 21,
+      "contact_pair": "piston_boom_vastago/torreta"
+    }
+  ],
+  "decision": "No candidate accepted. V6 remains unchanged. Raised anchor alone does not resolve interference. Physical mounting and actuator stroke not validated."
+}
