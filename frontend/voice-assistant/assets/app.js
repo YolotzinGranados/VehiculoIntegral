@@ -22,7 +22,7 @@ function directCommand(result, catalog) {
 }
 function disarmDirectVoice(){
   directVoice=false; directEpoch++;
-  if(nativeRoot && $("directVoice")) $("directVoice").checked=false;
+
 }
 
 let pendingTest = null;
@@ -278,7 +278,9 @@ function handleVoskFinal(result) {
   if (intent==="sleep") { sleepSol(); return; }
   if (intent==="wake") {
     discardClip(); captureEpoch++;
+    if(nativeRoot && voiceAvailable()){directVoice=true;directEpoch++;}
     setSolMode("active","Sol activo · Di una instrucción.");
+    refreshVoiceControls();
     return;
   }
   const clip=pcmClip; discardClip();
@@ -686,11 +688,7 @@ function refreshVoiceControls() {
   $("confirmButton").disabled = !voiceAvailable() || busy || !!pendingTest || !proposal || !proposalExecutable || !canExecute;
   $("confirmButton").textContent = "Confirmar y ejecutar";
   $("rejectButton").textContent = proposalExecutable && canExecute ? "Descartar" : "Cerrar propuesta";
-  if(nativeRoot && $("directVoice")) {
-    const available=voiceAvailable() && customerContext()?.ready===true && solMode==="active" && !powerPending;
-    if(!available && directVoice) disarmDirectVoice();
-    $("directVoice").disabled=!available || powerPending;
-  }
+  if(nativeRoot && directVoice && (!voiceAvailable() || solMode!=="active" || !customerContext()?.espReady || !customerContext()?.apiReady || !customerContext()?.rdsReady)) disarmDirectVoice();
   if(customerMode && $("controlPowerState")) {
     const ctx = customerContext();
     const reason=customerBlockReason(ctx);
@@ -793,7 +791,7 @@ async function startCustomerSession(){
     stopCommand=commands.find(c=>["DETENER","DETENER_TODO"].includes(c.nombre));
     voiceSession=true; $("disconnectButton").hidden=false; $("connectButton").textContent="SOL conectado";
     serviceState("wsState","Compartido con CONTROL","ok"); controlsEnabled(ctx.ready); refreshVoiceControls();
-    status("Asistente disponible","Las órdenes físicas requieren confirmación.");
+    status("Asistente disponible","Di «Hola Sol» para activar el envío directo de movimientos autorizados.");
     void loadDemos(); void loadRdsHistory(); void refreshCustomerLatest();
     customerPoll=setInterval(()=>{
       const state=customerContext();
@@ -829,20 +827,11 @@ if(customerMode){
         const result=await customerBridge.togglePower(ctx.powerEnabled);
         dispatchState("API aceptó ENCENDIDO · RDS registrado · clientes WSS notificados: "+result.clientes_notificados+" · sin confirmación física.");
         void loadRdsHistory();void refreshCustomerLatest();
-        $("recordStatus").textContent=ctx.powerEnabled?"Control deshabilitado.":"Control habilitado. Di «Hola Sol» y activa el control directo.";
+        $("recordStatus").textContent=ctx.powerEnabled?"Control deshabilitado.":"Control habilitado. Di «Hola Sol» para activar el control por voz.";
       }catch(error){dispatchState("No se confirmó ENCENDIDO: "+error.message);$("recordStatus").textContent=error.message;}
       finally{powerPending=false;refreshVoiceControls();refreshStopControl();}
     });
-    $("directVoice").addEventListener("change",()=>{
-      const box=$("directVoice");
-      directEpoch++;
-      directVoice=box.checked && voiceAvailable() && customerContext()?.ready===true && solMode==="active";
-      box.checked=directVoice;
-      clearSolProposal();
-      $("recordStatus").textContent=directVoice?"Control directo activo. Mantén la zona del vehículo despejada.":"Control directo desactivado.";
-      refreshVoiceControls();
-    });
-    (nativeRoot||document).querySelector(".privacy-note").textContent="Di «Hola Sol» para activar. Habilita el control directo para ejecutar movimientos por voz; encendido, funciones de alternancia y DEMOS requieren confirmación. «Gracias Sol» desactiva el control directo.";
+    (nativeRoot||document).querySelector(".privacy-note").textContent="Di «Hola Sol» para activar el control por voz. Los movimientos válidos se envían automáticamente si el vehículo está habilitado. Encendido, funciones de alternancia y DEMOS requieren confirmación. «Gracias Sol» vuelve al modo de espera.";
   }
   (nativeRoot||document).querySelector(".monitor-panel .catalog-label").textContent="Vehículo asignado";
   const label=$("demoTitle").parentElement.parentElement.querySelector(".catalog-label");if(label)label.textContent="DEMOS asignadas";
@@ -1098,6 +1087,11 @@ async function submitAudio(blob, duration, recordingToken, clipEpoch) {
     // La propuesta física sigue separada y solo se habilita con placa y confirmación.
     if(customerMode){
       const command=directCommand(result,commands);
+      if(nativeRoot && directNames.has(result.comando) && (!command || !proposalExecutable || !directAtSubmission || !directVoice || directEpoch!==directEpochAtSubmission || busy || document.hidden || !voiceAvailable())){
+        proposal=null;proposalExecutable=false;showProposal(false);
+        const reason=customerBlockReason(customerContext()) || (!command?"El catálogo no coincide con la instrucción.":"Control por voz no disponible; di «Gracias Sol» y después «Hola Sol» para reactivar.");
+        dispatchState("Bloqueada antes de enviar: "+reason);$("recordStatus").textContent=reason;return;
+      }
       if(nativeRoot && directAtSubmission && directVoice && directEpoch===directEpochAtSubmission && proposalExecutable && command && !busy && !document.hidden && voiceAvailable()){
         proposal=null; proposalExecutable=false; showProposal(false);
         $("recordStatus").textContent="Enviando "+command.nombre+" a CONTROL…";
