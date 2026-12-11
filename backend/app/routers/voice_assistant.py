@@ -414,6 +414,126 @@ async def interpretar_voz(
     )
 
 
+def _assert_customer_vehicle(authorization, db, id_vehiculo):
+    """SOL customer access uses the same live account and assignment checks as CONTROL."""
+    from app.core.auth import principal_from_authorization_header
+    principal = principal_from_authorization_header(authorization, db)
+    if principal is None:
+        raise UnauthorizedError("Se requiere un token Bearer")
+    if "user" not in principal.roles or not AuthRepository(db).can_access_vehicle(
+        principal.id_usuario, principal.roles, id_vehiculo
+    ):
+        raise ForbiddenError("No tienes autorización para este vehículo")
+    return principal
+
+
+@router.post("/vehiculos/{id_vehiculo}/voice/interpret", response_model=VoiceInterpretOut)
+async def interpretar_voz_cliente(
+    id_vehiculo: int,
+    audio: UploadFile = File(...),
+    provider: str = Form(default="groq"),
+    duration_ms: int = Form(..., ge=1, le=8000),
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    db=Depends(get_db),
+    servicio=Depends(get_comando_service),
+    demos=Depends(get_demo_service),
+):
+    """Interpret only. Physical execution remains with the authorized CONTROL endpoints."""
+    principal = await run_in_threadpool(_assert_customer_vehicle, authorization, db, id_vehiculo)
+    vehicle_id = id_vehiculo
+    received_mime = (audio.content_type or "").lower()
+    mime_type = received_mime.split(";", 1)[0].strip()
+    if received_mime not in AUDIO_MIMES and mime_type not in AUDIO_MIMES:
+        raise ConflictError("Formato de audio no admitido")
+    settings = get_settings()
+    raw = await audio.read(settings.voice_max_audio_bytes + 1)
+    if not raw or len(raw) > settings.voice_max_audio_bytes:
+        raise ConflictError("El audio está vacío o supera el límite de 2 MB")
+
+    catalog = await run_in_threadpool(servicio.listar_por_vehiculo, vehicle_id)
+    active = [c for c in catalog if _firmware_compatible(c)]
+    if not active:
+        return VoiceInterpretOut(valido=False, mensaje="El vehículo no tiene comandos activos")
+
+    selected_provider = (provider or "groq").strip().lower()
+    try:
+        proposal = await run_in_threadpool(
+            interpret_audio, raw, mime_type, audio.filename or "voice.webm",
+            selected_provider, active, settings,
+        )
+    except GroqVoiceError:
+        raise
+    except ValueError as exc:
+        raise ConflictError(str(exc)) from exc
+    except Exception as exc:
+        logger.warning("Voice provider failure: type=%s", type(exc).__name__)
+        raise ServiceUnavailableError(
+            "No fue posible interpretar el audio. Revisa la configuración del proveedor."
+        ) from None
+
+    # Revalidate after the potentially slow speech-provider request.
+    await run_in_threadpool(_assert_customer_vehicle, authorization, db, id_vehiculo)
+    transcript = str(proposal.get("transcripcion") or "").strip()
+    command_name = proposal.get("comando")
+    if not transcript:
+        return VoiceInterpretOut(valido=False, mensaje="No se detectó voz en el audio.")
+    if proposal.get("audio_incierto"):
+        return VoiceInterpretOut(valido=False, transcripcion=transcript, mensaje="Audio poco fiable.")
+    intent = demo_intent(transcript)
+    if intent:
+        kind, ident = intent
+        if kind != "demo":
+            return VoiceInterpretOut(valido=True, transcripcion=transcript, tipo="demo_"+kind,
+                                     mensaje="Consulta de demostraciones.")
+        assigned = await run_in_threadpool(AuthRepository(db).list_assigned_demos, principal.id_usuario, vehicle_id)
+        allowed = {int(row["id_demo"]) for row in assigned}
+        rows = await run_in_threadpool(demos.listar, vehicle_id)
+        selected = next((d for d in rows if int(d["id_demo"]) == ident and ident in allowed and d.get("activo")), None)
+        if not selected:
+            return VoiceInterpretOut(valido=False, transcripcion=transcript, mensaje="DEMO no asignada o inactiva.")
+        return VoiceInterpretOut(valido=True, transcripcion=transcript, tipo="demo_prueba",
+                                 id_demo=ident, demo=selected["nombre"], mensaje="Propuesta de DEMO; requiere confirmación.")
+    # Revalidación independiente: alias exacto o propuesta semántica acotada.
+    alias = _groq_alias(transcript, active)
+    direct_ok = isinstance(command_name, str) and alias is not None and _normal(alias) == _normal(command_name)
+    semantic_ok = (not alias and proposal.get("metodo") == "semantico"
+                   and isinstance(command_name, str) and command_name in _semantic_candidates(transcript, active))
+    if not (direct_ok or semantic_ok):
+        return VoiceInterpretOut(
+            valido=False, transcripcion=transcript,
+            mensaje="No se identificó una única orden afirmativa. Especifica el movimiento y su dirección; brazo sube/baja, pala abre/cierra. Para luces, sonido, velocidad o encendido pide alternar o cambiar el estado.",
+        )
+    command = next((c for c in active if _normal(c["nombre"]) == _normal(command_name)), None)
+    if not command:
+        return VoiceInterpretOut(
+            valido=False, transcripcion=transcript,
+            mensaje="La orden no coincide con un comando activo del catálogo.",
+        )
+
+    toggle = _es_comando_toggle(command["nombre"])
+    if toggle and _normal(command["nombre"]) not in {"LUCES", "MUTE", "VELOCIDAD", "ENCENDIDO"}:
+        return VoiceInterpretOut(valido=False, transcripcion=transcript,
+                                 mensaje="Esta variante de alternancia no está habilitada por voz.")
+
+    current_catalog = await run_in_threadpool(servicio.listar_por_vehiculo, vehicle_id)
+    if not any(row["id_comando"] == command["id_comando"] and
+               row["nombre"] == command["nombre"] and row["codigo"] == command["codigo"] and
+               _firmware_compatible(row) for row in current_catalog):
+        raise ConflictError("El comando cambió durante la interpretación")
+    await run_in_threadpool(_assert_customer_vehicle, authorization, db, id_vehiculo)
+
+    return VoiceInterpretOut(
+        valido=True,
+        transcripcion=transcript,
+        comando=command["nombre"],
+        id_comando=int(command["id_comando"]),
+        codigo=int(command["codigo"]),
+        # El firmware aplica la duración configurada para cada comando.
+        duracion_ms=0,
+        mensaje=("Advertencia: este comando alterna el estado actual, que es desconocido. Confirma solo si deseas alternarlo." if toggle else "Propuesta lista. Confirma la orden para ejecutarla; aún no se ha enviado."),
+    )
+
+
 class DemoPreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     tipo: Literal["iniciar_demo_prueba", "cancelar_demo_prueba"]
