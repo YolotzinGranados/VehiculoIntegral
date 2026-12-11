@@ -152,6 +152,21 @@ async def websocket_vehiculo(websocket: WebSocket, id_vehiculo: int):
                 )
                 break
 
+            if texto.startswith("renovar "):
+                try:
+                    nuevo, nueva_expiracion = await run_in_threadpool(_validar_token, texto[8:], app.state.db)
+                    if (nuevo.id_usuario != principal.id_usuario or nuevo.session_id != principal.session_id
+                            or "guest" in nuevo.roles):
+                        raise UnauthorizedError("La renovación pertenece a otra sesión")
+                    if not await run_in_threadpool(permisos.can_access_vehicle, nuevo.id_usuario, nuevo.roles, id_vehiculo):
+                        raise ForbiddenError("El vehículo ya no está autorizado")
+                    principal, expira_en = nuevo, nueva_expiracion
+                    await websocket.send_json({"tipo": "sesion_renovada", "id_vehiculo": id_vehiculo})
+                except AppError as exc:
+                    await _cerrar_con_error(websocket, id_vehiculo, exc.mensaje, CODIGO_NO_AUTENTICADO)
+                    break
+                continue
+
             if texto.strip().lower() == "tomar_control":
                 async with manager.command_admission:
                     try:
@@ -171,6 +186,9 @@ async def websocket_vehiculo(websocket: WebSocket, id_vehiculo: int):
                         await manager.notificar_roles(id_vehiculo)
                     except AppError as exc:
                         await websocket.send_json(ev.evento(ev.ERROR, id_vehiculo, mensaje=exc.mensaje))
+                    except Exception:
+                        logger.exception("Transferencia de control fallida")
+                        await websocket.send_json(ev.evento(ev.ERROR, id_vehiculo, mensaje="No se pudo transferir el control"))
                 continue
 
             if texto.strip().lower() == "ping":

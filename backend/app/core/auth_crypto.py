@@ -40,11 +40,13 @@ def hash_refresh_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def create_access_token(*, user_id: int, email: str, roles: list[str], secret: str, ttl_seconds: int) -> str:
+def create_access_token(*, user_id: int, email: str, roles: list[str], secret: str, ttl_seconds: int, session_id: str | None = None) -> str:
     now = int(time.time())
     header = {"alg": "HS256", "typ": "JWT"}
     payload = {"sub": str(user_id), "email": email, "roles": roles, "iat": now, "exp": now + ttl_seconds,
                "jti": secrets.token_hex(16)}
+    if session_id is not None:
+        payload["sid"] = session_id
     signing_input = f"{_b64(json.dumps(header, separators=(',', ':')).encode())}.{_b64(json.dumps(payload, separators=(',', ':')).encode())}"
     signature = hmac.new(secret.encode("utf-8"), signing_input.encode("ascii"), hashlib.sha256).digest()
     return f"{signing_input}.{_b64(signature)}"

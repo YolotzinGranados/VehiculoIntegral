@@ -45,7 +45,7 @@ def principal_from_token(token: str, db) -> Principal:
         id_usuario=user["id_usuario"],
         email=user["email"],
         roles=tuple(user["roles"]),
-        session_id=claims.get("jti"),
+        session_id=claims.get("sid") or claims.get("jti"),
     )
 
 

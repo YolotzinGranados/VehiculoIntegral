@@ -45,3 +45,25 @@ def test_observer_receives_ready_and_movement_without_configuring_or_duplicate_h
         assert not m.control_autorizado(1, 7, "pc")
         assert m.miembro(1, computer)
     asyncio.run(scenario())
+
+
+def test_refresh_rotation_keeps_signed_session_family():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from app.core.auth_crypto import decode_access_token
+    from app.services.auth_service import AuthService
+    service = AuthService.__new__(AuthService)
+    service.repo = Mock()
+    service.settings = SimpleNamespace(auth_secret_key=SimpleNamespace(get_secret_value=lambda: "x"*48),
+                                       auth_access_ttl_minutes=30, auth_refresh_ttl_days=7)
+    user = {"id_usuario":7, "email":"test@example.invalid", "roles":["user"]}
+    service.repo.find_refresh_session.return_value = user
+    service.repo.rotate_refresh_session.return_value = True
+    first = service._issue(user, None)
+    second = service._issue(user, None)
+    _, renewed = service.refresh(first["refresh_token"], None)
+    claims = [decode_access_token(t["access_token"], "x"*48) for t in [first, second, renewed]]
+    assert claims[0]["sid"] != claims[1]["sid"]
+    assert claims[0]["sid"] == claims[2]["sid"]
+    assert claims[0]["jti"] != claims[2]["jti"]
+    assert first["refresh_token"] != renewed["refresh_token"]

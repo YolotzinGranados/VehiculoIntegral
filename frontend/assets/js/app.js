@@ -609,7 +609,7 @@ function handleWebSocketMessage(message) {
     ownsPhysicalControl=message.control===true;
     if(!ownsPhysicalControl){
       manualControlEnabled=false;
-      if(wasOwner){neutralizeBoth(false);closeCvPanel();closeSensorial();closeSolPanel();dispatcher.resetVehicle();dispatcher.setStopCommand(stopCommand);}
+      if(wasOwner){neutralizeBoth(false);closeCvPanel();closeSensorial();closeSolPanel();}
     }else if(!wasOwner)manualControlEnabled=message.encendido===true;
     updateControlAvailability();
     return;
@@ -892,7 +892,9 @@ function bindVehicleSelection() {
 
 async function init() {
   document.dispatchEvent(new CustomEvent('iot:twin-vehicle',{detail:{id:vehicleId}}));
+  window.__CONTROL_IOT_REFRESH_WSS__ = () => {const token=getAccessToken();if(token)websocketClient.send('renovar '+token);};
   window.__CONTROL_IOT_SHUTDOWN__ = () => {
+    delete window.__CONTROL_IOT_REFRESH_WSS__;
     document.dispatchEvent(new CustomEvent('iot:twin-vehicle',{detail:{id:null}}));
     closeSensorial();
     closeCvPanel();
@@ -922,7 +924,7 @@ async function init() {
     }
   });
   configureSensorial({
-    context: () => ({api:apiReady,rds:rdsReady,ws:connectivityController.state.websocket==='online',esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog,vehicleId,authorized:Boolean(getAccessToken()),vehicleActive,switching:switchingVehicle,demo:demoController.isActive(),manualBusy:manualControlActive(),powerReady:hasApiControlAccess()&&Boolean(stopCommand)&&!demoController.isActive()&&!manualControlActive()&&connectivityController.state.websocket==='online',busy:dispatcher.isBusy(), ready:!$('#view-sensorial').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(), stopReady:!switchingVehicle && vehicleActive && Boolean(stopCommand) && Boolean(getAccessToken())}),
+    context: () => ({api:apiReady,rds:rdsReady,ws:connectivityController.state.websocket==='online',esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog,vehicleId,authorized:Boolean(getAccessToken()),vehicleActive,switching:switchingVehicle,demo:demoController.isActive(),manualBusy:manualControlActive(),powerReady:hasApiControlAccess()&&Boolean(stopCommand)&&!demoController.isActive()&&!manualControlActive()&&connectivityController.state.websocket==='online',busy:dispatcher.isBusy(), ready:!$('#view-sensorial').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(), stopReady:ownsPhysicalControl && !switchingVehicle && vehicleActive && Boolean(stopCommand) && Boolean(getAccessToken())}),
     power: () => { if ($('#view-sensorial').hidden || !getAccessToken() || sensorialEngaged() || manualControlEnabled || connectivityController.state.websocket!=='online') throw Error('Encendido no disponible'); return toggleControlPower(activeCatalog.find(c=>c.nombre==='ENCENDIDO')); },
     send: c => { if ($('#view-sensorial').hidden || !getAccessToken() || !hasControlAccess() || connectivityController.state.websocket!=='online' || demoController.isActive() || manualControlActive() || !activeCatalog.includes(c)) throw Error('Control no disponible'); return dispatcher.send(c,{source:'sensorial'}); },
     stop: () => dispatcher.stop(), refresh: () => connectivityController.checkHealth(), history: () => monitorView.refresh(), reconnect: () => {if ($('#view-sensorial').hidden || !getAccessToken() || switchingVehicle || demoController.isActive() || dispatcher.isBusy() || sensorialEngaged() || manualControlActive()) throw Error('No se puede reconectar durante una operación.'); websocketClient.start(); void connectivityController.checkHealth();}

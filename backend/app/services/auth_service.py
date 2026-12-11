@@ -21,13 +21,14 @@ class AuthService:
 
     def _issue(self, user, user_agent: str | None):
         is_guest = "guest" in set(user.get("roles") or ())
+        family = uuid.uuid4().hex
         access_ttl = (
             self.settings.auth_guest_ttl_minutes
             if is_guest else self.settings.auth_access_ttl_minutes
         ) * 60
         access = create_access_token(
             user_id=user["id_usuario"], email=user["email"], roles=user["roles"],
-            secret=self.settings.auth_secret_key.get_secret_value(), ttl_seconds=access_ttl,
+            secret=self.settings.auth_secret_key.get_secret_value(), ttl_seconds=access_ttl, session_id=family,
         )
         csrf = secrets.token_urlsafe(32)
         tokens = {
@@ -37,7 +38,7 @@ class AuthService:
             "csrf_token": csrf,
         }
         if not is_guest:
-            refresh = secrets.token_urlsafe(48)
+            refresh = family + '.' + secrets.token_urlsafe(48)
             expires = datetime.now(timezone.utc) + timedelta(days=self.settings.auth_refresh_ttl_days)
             self.repo.create_refresh_session(
                 session_id=str(uuid.uuid4()), user_id=user["id_usuario"],
@@ -78,12 +79,16 @@ class AuthService:
         if "guest" in set(user.get("roles") or ()):
             self.repo.revoke_refresh_session(old_hash)
             raise UnauthorizedError("La sesión de invitado es temporal y no se puede renovar")
+        # The prefix is accepted only after verification of the full refresh hash.
+        # Rotation still uses a fresh opaque secret and a new database row.
+        prefix, separator, _ = refresh_token.partition(".")
+        family = prefix if separator and len(prefix) == 32 and all(c in "0123456789abcdef" for c in prefix) else uuid.uuid4().hex
         access_ttl = self.settings.auth_access_ttl_minutes * 60
         access = create_access_token(
             user_id=user["id_usuario"], email=user["email"], roles=user["roles"],
-            secret=self.settings.auth_secret_key.get_secret_value(), ttl_seconds=access_ttl,
+            secret=self.settings.auth_secret_key.get_secret_value(), ttl_seconds=access_ttl, session_id=family,
         )
-        new_refresh = secrets.token_urlsafe(48)
+        new_refresh = family + '.' + secrets.token_urlsafe(48)
         csrf = secrets.token_urlsafe(32)
         expires = datetime.now(timezone.utc) + timedelta(days=self.settings.auth_refresh_ttl_days)
         ok = self.repo.rotate_refresh_session(

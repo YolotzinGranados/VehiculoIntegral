@@ -346,6 +346,7 @@ async function refreshAccessToken() {
 
   currentAccessToken = result.access_token;
   setAccessToken(result.access_token);
+  window.__CONTROL_IOT_REFRESH_WSS__?.();
   return result;
 }
 
@@ -1566,7 +1567,7 @@ async function openUserApplication() {
       appRoot.hidden = false;
     }
     authRoot.hidden = true;
-    await import('./app.js?v=multi-device-1');
+    await import('./app.js?v=multi-device-2');
   } catch (error) {
     renderUserAccessNotice(
       `No se pudo consultar tu vehículo asignado. ${error.message}`,
