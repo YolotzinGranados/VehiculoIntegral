@@ -17,15 +17,15 @@ const PALA_DIRECTIONS = [
   },
   {
     direction: 'left',
-    label: 'ABRIR PALA',
+    label: 'PALA IZQUIERDA',
     icon: 'bi-chevron-left',
-    names: ['ABRIR_PALA'],
+    names: ['PALA_IZQUIERDA', 'IZQUIERDA_PALA', 'ABRIR_PALA'],
   },
   {
     direction: 'right',
-    label: 'CERRAR PALA',
+    label: 'PALA DERECHA',
     icon: 'bi-chevron-right',
-    names: ['CERRAR_PALA'],
+    names: ['PALA_DERECHA', 'DERECHA_PALA', 'CERRAR_PALA'],
   },
 ];
 
