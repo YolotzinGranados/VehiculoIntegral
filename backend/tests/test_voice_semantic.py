@@ -135,3 +135,17 @@ def test_targeted_aliases_and_regressions(phrase,name):
 def test_targeted_demo_phrases(phrase,expected):
     from app.services.guest_demo_preview import customer_demo_intent
     assert customer_demo_intent(phrase)==expected
+
+@pytest.mark.parametrize("phrase,expected",[("Apertura de pala","ABRIR_PALA"),("Cierre de pala","CERRAR_PALA"),("Abrir el cazo","ABRIR_PALA"),("Cerrar cucharón","CERRAR_PALA"),("Quitar sonido","MUTE"),("Quita el sonido","MUTE"),("Silencia el sonido","MUTE"),("Desactiva el sonido","MUTE"),("Mutea","MUTE")])
+def test_final_bucket_mute_aliases(phrase,expected):
+    assert voice._groq_alias(phrase,CAT)==expected
+
+@pytest.mark.parametrize("phrase,name",[("Abre la pala","PALA_IZQUIERDA"),("Cierra la pala","PALA_DERECHA"),("Abre la pala","IZQUIERDA_PALA"),("Cierra la pala","DERECHA_PALA")])
+def test_open_close_existing_actuator(phrase,name):
+    catalog=[{"nombre":name,"activo":True,"_control_aliases":True}]
+    assert voice._groq_alias(phrase,catalog)==name
+    assert voice._groq_alias(phrase,[dict(catalog[0],activo=False)]) is None
+
+@pytest.mark.parametrize("phrase",["No quites el sonido","Quita el sonido y avanza","No abras la pala","Abre la pala y cierra la pala"])
+def test_final_aliases_reject_ambiguous(phrase):
+    assert voice._groq_alias(phrase,CAT) is None
