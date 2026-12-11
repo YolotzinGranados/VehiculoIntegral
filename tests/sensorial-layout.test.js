@@ -21,4 +21,6 @@ test('sensorial compact layout hides only requested blocks and preserves control
   assert.ok(panel.includes("el('stop').onclick"));
   assert.ok(!panel.includes("el('hold')"));
   assert.ok(panel.includes('controller.enableAutomatic(true)'));
+  assert.ok(panel.includes('enablePhysical(c,valid,pose,motion)'));
+  assert.ok(panel.includes("el('stop').onclick=()=>{admission.inhibit()"));
 });
