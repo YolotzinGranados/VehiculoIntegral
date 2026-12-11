@@ -18,7 +18,7 @@ class ComandoRepository(BaseRepository):
         try:
             cursor.execute(
                 "SELECT c.id_comando, c.nombre, c.codigo, c.descripcion FROM comandos c "
-                "WHERE c.activo = 1 AND NOT EXISTS (SELECT 1 FROM vehiculo_comandos vc "
+                "WHERE NOT EXISTS (SELECT 1 FROM vehiculo_comandos vc "
                 "WHERE vc.id_vehiculo = %s AND vc.id_comando = c.id_comando) ORDER BY c.codigo",
                 (id_vehiculo,),
             )
