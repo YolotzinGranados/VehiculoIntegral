@@ -187,6 +187,7 @@ this.powerButton.addEventListener('click', () => {
 
     this.palaFeedback = createElement('p', 'pala-feedback');
     this.palaFeedback.setAttribute('role', 'status');
+    this.palaFeedback.hidden = true;
 
     const instructions = createElement(
       'p',
@@ -195,6 +196,7 @@ this.powerButton.addEventListener('click', () => {
     );
 
     instructions.id = 'pala-stick-help';
+    instructions.hidden = true;
     this.palaCenter.setAttribute(
       'aria-describedby',
       'pala-stick-help'

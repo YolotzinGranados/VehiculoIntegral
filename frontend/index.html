@@ -19,9 +19,16 @@
   <link rel="stylesheet" href="./assets/css/components.css">
   <link rel="stylesheet" href="./assets/css/responsive.css">
   <link rel="stylesheet" href="./assets/css/construction.css">
-  <link rel="stylesheet" href="./assets/css/remote-control.css">
-  <link rel="stylesheet" href="./assets/css/monitoring.css">
+  <link rel="stylesheet" href="./assets/css/remote-control.css?v=clean-control-2">
+  <link rel="stylesheet" href="./assets/css/monitoring.css?v=clean-control-2">
   <link rel="stylesheet" href="./assets/css/auth.css">
+  <style>
+    .app-shell .demo-card, .app-shell .action-card, .app-shell .ws-event,
+    .app-shell #joystick-availability, .app-shell #direction-availability,
+    .app-shell .pala-feedback, .app-shell .pala-stick-help {
+      display: none !important;
+    }
+  </style>
 </head>
 
 <body>
@@ -206,10 +213,9 @@
               </div>
             </div>
 
-              <span id="joystick-availability" class="muted-text">
+              <span id="joystick-availability" class="muted-text" hidden style="display:none!important">
                 Esperando catálogo
               </span>
-            </div>
 
             <div class="stop-zone">
   <button
@@ -228,7 +234,7 @@
   </p>
 </div>
             <div
-              id="direction-availability"
+              id="direction-availability" hidden style="display:none!important"
               class="direction-availability"
               aria-label="Comandos direccionales disponibles"
             ></div>
@@ -262,7 +268,7 @@
           </section>
 
           <section
-            class="panel-card demo-card"
+            class="panel-card demo-card" hidden style="display:none!important"
             aria-labelledby="demo-title"
           >
             <div class="panel-heading">
@@ -331,7 +337,7 @@
           </section>
 
           <section
-            class="panel-card action-card"
+            class="panel-card action-card" hidden style="display:none!important"
             aria-labelledby="action-title"
           >
             <div class="panel-heading">

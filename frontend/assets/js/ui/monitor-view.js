@@ -44,7 +44,8 @@ export class MonitorView {
       this.eventJson
     );
 
-    $('#view-monitor').append(panel);
+    // Keep diagnostic references for event processing, without mounting the panel.
+    panel.hidden = true;
   }
 
   setVehicle(id) {
