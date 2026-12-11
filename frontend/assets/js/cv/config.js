@@ -7,5 +7,5 @@ export const CONFIG = Object.freeze({
   model:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 });
 // Semantic labels, not remote IDs. Aliases come from CONTROL; ambiguity is rejected.
-export const ALIASES=Object.freeze({AVANZAR:['AVANZAR'],RETROCEDER:['RETROCEDER'],IZQUIERDA:['IZQUIERDA','GIRAR_IZQUIERDA'],DERECHA:['DERECHA','GIRAR_DERECHA'],SUBIR_BRAZO:['SUBIR_BRAZO','SUBIR_PALA','PALA_ARRIBA'],BAJAR_BRAZO:['BAJAR_BRAZO','BAJAR_PALA','PALA_ABAJO'],ABRIR_PALA:['ABRIR_PALA'],CERRAR_PALA:['CERRAR_PALA'],LUZ:['LUZ','LUCES'],SONIDO:['SONIDO'],DETENER:['DETENER','DETENER_TODO']});
+export const ALIASES=Object.freeze(Object.fromEntries(['DETENER','AVANZAR','RETROCEDER','IZQUIERDA','DERECHA','SUBIR_PALA','BAJAR_PALA','PALA_IZQUIERDA','PALA_DERECHA','LUCES','MUTE','VELOCIDAD'].map(name=>[name,[name]])));
 export const GESTURES=Object.freeze(Object.keys(ALIASES));

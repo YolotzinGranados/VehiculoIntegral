@@ -26,7 +26,7 @@ export function leftGesture(f,neutral,previous,cfg=CONFIG){
  const vertical=previous==='AVANZAR'||previous==='RETROCEDER';
  const xThreshold=horizontal?cfg.tiltOff:cfg.tiltOn, yThreshold=vertical?cfg.tiltOff:cfg.tiltOn;
  const x=Math.abs(yaw)>=xThreshold,y=Math.abs(pitch)>=yThreshold;
- if(!x&&!y)return openPalm(f)||fist(f)?'NEUTRO':null;
+ if(!x&&!y)return openPalm(f)?'NEUTRO':null;
  if(!openPalm(f))return null;
  if(x&&y&&Math.max(Math.abs(yaw),Math.abs(pitch))<cfg.axisRatio*Math.min(Math.abs(yaw),Math.abs(pitch)))return null;
  return x&&(!y||Math.abs(yaw)>Math.abs(pitch))?(yaw>0?'DERECHA':'IZQUIERDA'):(pitch>0?'RETROCEDER':'AVANZAR');
@@ -34,13 +34,13 @@ export function leftGesture(f,neutral,previous,cfg=CONFIG){
 export function rightGesture(f,previous,cfg=CONFIG){
  if(!f)return null;
  if(fist(f))return 'PUNO';
- if(f.pinch<=(previous==='CERRAR_PALA'?cfg.pinchOff:cfg.pinchOn))return 'CERRAR_PALA';
- if(openPalm(f))return 'NEUTRO';
+ if(f.pinch<=cfg.pinchOn)return null;
+ if(f.fingers==='1111')return 'NEUTRO';
  if(f.fingers.includes('?'))return null;
- return ({'1111':'NEUTRO','1000':'SUBIR_BRAZO','1100':'BAJAR_BRAZO','0000':f.thumb>1.05?'ABRIR_PALA':null,'0001':'LUZ','0011':'SONIDO'})[f.fingers]??null;
+ return ({'1000':'SUBIR_PALA','1100':'BAJAR_PALA','0100':'PALA_IZQUIERDA','0010':'PALA_DERECHA','0001':'LUCES','0011':'MUTE','1010':'VELOCIDAD'})[f.fingers]??null;
 }
 export function interpret(left,right,neutral,previous={},cfg=CONFIG){
- if(fist(left)&&fist(right))return {command:'DETENER',left:'PUNO',right:'PUNO',reason:'Ambos puños'};
+ if((fist(left)&&!right)||(fist(right)&&!left)||(fist(left)&&fist(right)))return {command:'DETENER',left:'PUNO',right:'PUNO',reason:'Puño de parada'};
  const l=leftGesture(left,neutral,previous.left,cfg),r=rightGesture(right,previous.right,cfg);
  if(!left&&!right)return {command:null,left:l,right:r,reason:'Sin manos'};
  if(!left)return {command:r==='PUNO'?null:r,left:l,right:r,reason:'Mano derecha'};
