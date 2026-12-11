@@ -1,5 +1,8 @@
 const API = "https://44.196.22.143:8000";
-const VEHICLE_ID = 1;
+const customerMode = new URLSearchParams(location.search).get("mode") === "customer";
+let VEHICLE_ID = 1, customerBridge = null, customerPoll = null;
+function customerContext(){try{return customerBridge?.context()||null;}catch{return null;}}
+function customerPath(suffix){return "/vehiculos/"+VEHICLE_ID+suffix;}
 const $ = (id) => document.getElementById(id);
 let token = null, socket = null, commands = [], stopCommand = null;
 let guestSessionId = null;
@@ -24,7 +27,7 @@ function renderDemos() {
 }
 async function loadDemos() {
   const expected=token;
-  try { const rows=await api(guestSessionId ? guestPath("/demos") : "/invitado/vehiculos/"+VEHICLE_ID+"/demos"); if(token!==expected||!voiceAvailable())return;
+  try { const rows=await api(customerMode ? customerPath("/demos") : guestSessionId ? guestPath("/demos") : "/invitado/vehiculos/"+VEHICLE_ID+"/demos"); if(token!==expected||!voiceAvailable())return;
     demoCatalog=Array.isArray(rows)?rows:[]; renderDemos();
   } catch { if(token===expected){demoCatalog=[];renderDemos();demoNode("demoStatus").textContent="Catálogo de DEMOS no disponible.";} }
 }
@@ -38,6 +41,13 @@ function startDemoPreview(id) {
   const error=!voiceAvailable()||document.hidden?"Sesión no disponible.":demoPreview?"Ya hay una simulación activa.":pendingTest||busy?"Espera a que termine la orden pendiente.":!selected?"DEMO no disponible en el catálogo.":null;
   if(error){$("recordStatus").textContent=error;return false;}
   clearSolProposal();
+  if (customerMode) {
+    if (!window.confirm("¿Confirmas iniciar físicamente la DEMO "+selected.nombre+"?")) return false;
+    const run={id}; demoPreview=run; renderDemos();
+    demoNode("demoCancel").disabled=false; demoNode("demoStatus").textContent="Solicitando DEMO…";
+    void customerBridge.startDemo(id).catch(error=>{if(demoPreview===run)finishDemoPreview(error.message);});
+    return true;
+  }
   if (guestSessionId) {
     void startPersistentDemo(id);
     return true;
@@ -52,6 +62,7 @@ function startDemoPreview(id) {
   return true;
 }
 function cancelDemoPreview() {
+  if(customerMode){void customerBridge?.cancelDemo().catch(error=>{demoNode("demoStatus").textContent=error.message;});return;}
   if(!demoPreview)return;
   if (guestSessionId) {
     demoPreview.cancelRequested = true;
@@ -374,7 +385,7 @@ async function loadRdsHistory() {
   $("rdsHistoryStatus").textContent="Consultando Amazon RDS…";
   const current=()=>serial===historyRequest&&token===expected&&voiceAvailable()&&!abort.signal.aborted;
   try {
-    const data=await api("/invitado/vehiculos/"+VEHICLE_ID+"/historial",{signal:abort.signal});
+    const data=await api(customerMode ? customerPath("/historial") : "/invitado/vehiculos/"+VEHICLE_ID+"/historial",{signal:abort.signal});
     if(!current())return;
     renderRdsHistory(persistedRows(data));
     $("rdsHistoryStatus").textContent="Fuente: Amazon RDS · Actualizado "+new Date().toLocaleTimeString("es-MX");
@@ -571,7 +582,7 @@ function guestPath(path = "", sessionId = guestSessionId) {
   return "/invitado/v2/sesiones/" + encodeURIComponent(sessionId) + path;
 }
 async function releaseToken(accessToken, sessionId = guestSessionId) {
-  if (!accessToken) return;
+  if (customerMode || !accessToken) return;
   try {
     await fetch(API + (sessionId ? guestPath("", sessionId) : "/invitado/sesion-control"), {
       method:"DELETE", headers:{Authorization:`Bearer ${accessToken}`},
@@ -580,7 +591,7 @@ async function releaseToken(accessToken, sessionId = guestSessionId) {
   } catch { /* El servidor libera el lease al cerrar WSS o al vencer el TTL. */ }
 }
 function voiceAvailable() {
-  return voiceSession && !!token && socket?.readyState === WebSocket.OPEN;
+  return voiceSession && !!token && (customerMode ? customerContext()?.token === token : socket?.readyState === WebSocket.OPEN);
 }
 function refreshVoiceControls() {
   $("recordButton").disabled = !voiceAvailable();
@@ -661,7 +672,51 @@ function connectPersistentSol(session) {
     $("connectButton").textContent = "Conectar de nuevo";
   };
 }
+function disconnectCustomer(){
+  clearInterval(customerPoll); customerPoll=null; revokeVoiceSession(); controlsEnabled(false); token=null;
+  $("disconnectButton").hidden=true; $("connectButton").disabled=false;
+  $("connectButton").textContent="Conectar SOL"; serviceState("wsState","Desconectado");
+}
+async function startCustomerSession(){
+  try{customerBridge=window.parent!==window?window.parent.__CONTROL_SOL__:null;}catch{customerBridge=null;}
+  const ctx=customerContext();
+  if(!ctx?.token||!Number.isSafeInteger(ctx.vehicleId)){status("Sesión no disponible","Abre SOL desde CONTROL.");return;}
+  VEHICLE_ID=ctx.vehicleId; token=ctx.token; $("vehicleName").textContent=ctx.name||"Vehículo "+VEHICLE_ID;
+  $("connectButton").disabled=true;
+  try{
+    commands=(await api(customerPath("/comandos"))).filter(c=>c.activo);
+    if(customerContext()?.token!==token)throw Error("La sesión cambió.");
+    stopCommand=commands.find(c=>["DETENER","DETENER_TODO"].includes(c.nombre));
+    voiceSession=true; $("disconnectButton").hidden=false; $("connectButton").textContent="SOL conectado";
+    serviceState("wsState","Compartido con CONTROL","ok"); controlsEnabled(ctx.ready);
+    status("Asistente disponible","Las órdenes físicas requieren confirmación.");
+    void loadDemos(); void loadRdsHistory();
+    customerPoll=setInterval(()=>{
+      const state=customerContext();
+      if(!state||state.token!==token||state.vehicleId!==VEHICLE_ID){disconnectCustomer();return;}
+      if(state.ready!==ready)controlsEnabled(state.ready);
+      if(demoPreview&&state.demoActive){demoNode("demoStatus").textContent="DEMO en ejecución";demoNode("demoProgress").textContent=state.demoOrder+" / "+state.demoTotal;}
+    },250);
+  }catch(error){disconnectCustomer();status("No se pudo conectar SOL",error.message);}
+}
+if(customerMode){
+  $("vehicleName").textContent="Vehículo asignado";
+  document.querySelector(".intro .eyebrow").textContent="INTERFAZ DE CONTROL / USUARIO";
+  document.querySelector(".privacy-note").textContent="Di «Sol» o «Hola Sol» para activar y «Gracias Sol» para volver a espera. Solo las instrucciones activas se envían a Groq. Las órdenes físicas requieren confirmación.";
+  $("connectButton").textContent="Conectar SOL";
+  $("detailText").textContent="Se utiliza la sesión de CONTROL y el vehículo seleccionado.";
+  document.querySelector(".monitor-panel .catalog-label").textContent="Vehículo asignado";
+  const label=$("demoTitle").parentElement.parentElement.querySelector(".catalog-label");if(label)label.textContent="DEMOS asignadas";
+  window.addEventListener("message",event=>{
+    if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="control-sol-event"||!voiceAvailable())return;
+    const m=event.data.message;if(m?.id_vehiculo!==VEHICLE_ID)return;
+    if(movementRecord(m))renderMovementHistory();
+    if(m.tipo==="movimiento")void loadRdsHistory();
+    if(["demo_fin","demo_cancelada","demo_error"].includes(m.tipo)&&demoPreview)finishDemoPreview(m.tipo==="demo_fin"?"DEMO finalizada.":"DEMO detenida.");
+  });
+}
 async function startSession() {
+  if(customerMode){if(!token)await startCustomerSession();return;}
   if (token || socket?.readyState === WebSocket.CONNECTING || socket?.readyState === WebSocket.OPEN) return;
   const connectButton = $("connectButton");
   const disconnectButton = $("disconnectButton");
@@ -780,6 +835,7 @@ async function startSession() {
 }
 $("connectButton").addEventListener("click", startSession);
 $("disconnectButton").addEventListener("click", () => {
+  if(customerMode){disconnectCustomer();return;}
   revokeVoiceSession();
   controlsEnabled(false);
   if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000, "Sesión cerrada por el usuario");
@@ -791,6 +847,7 @@ async function sendCommand(command, isStop = false) {
   if (guestSessionId || !token || !ready || (!isStop && busy)) return;
   if (!isStop) { busy = true; controlsEnabled(true); }
   try {
+    if(customerMode){await customerBridge.command(command);void loadRdsHistory();status("Orden solicitada por CONTROL","Sin confirmación física individual.");return;}
     const result = await api(`/invitado/vehiculos/${VEHICLE_ID}/movimientos`, {
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({id_comando:command.id_comando})
@@ -844,7 +901,7 @@ async function submitAudio(blob, duration, recordingToken, clipEpoch) {
     groqRequests++; diag("diagGroq",groqRequests);
     if (guestSessionId) form.append("simular", "true");
     const headers = guestSessionId ? {"X-Guest-Session": guestSessionId} : undefined;
-    const result = await api("/voice/interpret", {method:"POST", body:form, headers, signal:abort.signal});
+    const result = await api(customerMode ? customerPath("/voice/interpret") : "/voice/interpret", {method:"POST", body:form, headers, signal:abort.signal});
     if (abort.signal.aborted || clipEpoch !== captureEpoch || solMode !== "active" || !recordingToken || recordingToken !== token || !voiceAvailable()) {
       serviceState("aiState", "Sin verificar");
       return;
@@ -880,7 +937,8 @@ async function submitAudio(blob, duration, recordingToken, clipEpoch) {
     showProposal(true);
     // Cada interpretación válida emite exactamente una prueba; nunca llama a sendCommand.
     // La propuesta física sigue separada y solo se habilita con placa y confirmación.
-    sendAutomaticPreview(result, recordingToken);
+    if(customerMode)$("recordStatus").textContent="Propuesta lista; confirma para ejecutar.";
+    else sendAutomaticPreview(result, recordingToken);
     refreshVoiceControls();
   } catch (e) {
     if (abort.signal.aborted || clipEpoch !== captureEpoch) return;
@@ -945,6 +1003,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 window.addEventListener("pagehide", () => {
+  clearInterval(customerPoll);
   revokeVoiceSession();
   stopWave();
   mediaStream?.getTracks().forEach(track => track.stop());

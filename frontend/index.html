@@ -34,6 +34,10 @@
     .control-sol-link small { display: block; font-size: .7rem; font-weight: 400; }
     .control-sol-link:hover, .control-sol-link:focus-visible { background: #fec70a; color: #161616; }
     @media (max-width: 420px) { .control-sol-link { flex: 1 1 100%; } }
+    .control-navigation .view-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .control-navigation .view-tabs button { min-width:0; }
+    #sol-frame-host iframe { display:block; width:100%; height:max(720px,85vh); border:0; border-radius:.65rem; }
+    @media(max-width:420px){.control-navigation .view-tabs button{padding-inline:.25rem;font-size:.85rem;}}
   </style>
 </head>
 
@@ -137,11 +141,8 @@
           <i class="bi bi-activity" aria-hidden="true"></i>
           Monitoreo
         </button>
+        <button id="tab-sol" role="tab" aria-selected="false" aria-controls="view-sol" tabindex="-1" type="button"><i class="bi bi-soundwave" aria-hidden="true"></i> SOL</button>
       </nav>
-        <a class="control-sol-link" href="./voice-assistant/" aria-label="SOL, panel de exhibición independiente">
-          <i class="bi bi-soundwave" aria-hidden="true"></i>
-          <span>SOL <small>Exhibición</small></span>
-        </a>
       </div>
 
       <section
@@ -521,6 +522,7 @@
           </article>
         </div>
       </section>
+      <section id="view-sol" role="tabpanel" aria-labelledby="tab-sol" hidden><div id="sol-frame-host"></div></section>
     </main>
 
     <footer class="app-footer">

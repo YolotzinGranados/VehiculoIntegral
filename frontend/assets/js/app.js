@@ -36,13 +36,46 @@ const connectivityView = new ConnectivityView();
 const notifications = new NotificationsView();
 const monitorView = new MonitorView({ http, vehicleId });
 
+let solFrame = null;
+let activeCatalog = [];
+function closeSolPanel() {
+  solFrame?.remove(); solFrame = null; delete window.__CONTROL_SOL__;
+}
+function openSolPanel() {
+  closeSolPanel();
+  const selected = vehicleId, frame = document.createElement('iframe');
+  frame.title = 'SOL — Asistente del vehículo'; frame.allow = 'microphone';
+  frame.src = './voice-assistant/?mode=customer'; solFrame = frame;
+  const allowed = () => solFrame === frame && !$('#view-sol').hidden && vehicleId === selected
+    && !switchingVehicle && Boolean(getAccessToken());
+  const check = () => { if (!allowed()) throw new Error('Sesión SOL no disponible.'); };
+  window.__CONTROL_SOL__ = Object.freeze({
+    context: () => allowed() ? { vehicleId:selected, token:getAccessToken(), name:$('#vehicle-name').textContent,
+      ready:hasControlAccess() && !demoController.isActive(), demoActive:demoController.isActive(),
+      demoOrder:demoController.currentOrder, demoTotal:demoController.total } : null,
+    async command(proposal) {
+      check();
+      const c = activeCatalog.find(c => c.id_comando === proposal.id_comando && c.nombre === proposal.nombre && c.codigo === proposal.codigo);
+      if (!c) throw new Error('Comando no disponible.');
+      if (c === stopCommand) return dispatcher.stop();
+      return dispatcher.send(c, {source:'sol'});
+    },
+    async startDemo(id) {
+      check();
+      if (!hasControlAccess() || manualControlActive() || dispatcher.isBusy() || demoController.isActive()) throw new Error('Control no disponible.');
+      if (!demoController.demos.some(d => Number(d.id_demo) === Number(id))) throw new Error('DEMO no asignada.');
+      demoController.select(id); return runDemoRequest(() => demoController.start());
+    },
+    async cancelDemo() { check(); if (demoController.isActive()) return runDemoRequest(() => demoController.cancel()); }
+  });
+  $('#sol-frame-host').append(frame);
+}
 function bindViews() {
-  const tabs = [$('#tab-control'), $('#tab-monitor')];
+  const tabs = [$('#tab-control'), $('#tab-monitor'), $('#tab-sol')];
 
   const select = (index) => {
-    if (index === 1) {
-      neutralizeBoth();
-    }
+    if (index !== 0) neutralizeBoth();
+    if (index !== 2) closeSolPanel();
 
     tabs.forEach((tab, i) => {
       tab.setAttribute('aria-selected', String(i === index));
@@ -56,6 +89,7 @@ function bindViews() {
     if (index === 1) {
       monitorView.refresh();
     }
+    if (index === 2) openSolPanel();
   };
 
   tabs.forEach((tab, index) => {
@@ -73,7 +107,7 @@ function bindViews() {
 
       event.preventDefault();
 
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
       select(next);
       tabs[next].focus();
     });
@@ -595,6 +629,7 @@ function handleWebSocketMessage(message) {
 
   monitorView.handleEvent(message);
   demoController.handleEvent(message);
+  solFrame?.contentWindow?.postMessage({type:'control-sol-event',message},location.origin);
 
   if (message.tipo === 'estado_inicial') {
     dashboardView.setPhysicalState();
@@ -660,6 +695,7 @@ async function loadInitialData() {
         .filter(validateCommand)
     );
 
+    activeCatalog = catalog;
     directionCommands = resolveDirections(catalog);
     stopCommand = findStopCommand(catalog);
 
@@ -676,6 +712,7 @@ async function loadInitialData() {
       );
     }
   } catch (error) {
+    activeCatalog = [];
     directionCommands = {};
     stopCommand = null;
 
@@ -769,6 +806,7 @@ function bindVehicleSelection() {
     vehicleActive = false;
     espReadyForVehicle = false;
     manualControlEnabled = false;
+    activeCatalog = [];
     directionCommands = {};
     stopCommand = null;
 
@@ -786,6 +824,8 @@ function bindVehicleSelection() {
     updateControlAvailability();
     websocketClient.stop();
 
+    closeSolPanel();
+    $('#tab-control').click();
     vehicleId = id;
     monitorView.setVehicle(id);
     vehicleApi.vehicleId = id;
@@ -824,6 +864,7 @@ function bindVehicleSelection() {
 
 async function init() {
   window.__CONTROL_IOT_SHUTDOWN__ = () => {
+    closeSolPanel();
     neutralizeBoth();
     websocketClient.stop();
   };
