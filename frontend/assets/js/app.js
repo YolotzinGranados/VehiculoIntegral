@@ -52,7 +52,7 @@ async function openSolPanel() {
   const check = () => { if (!allowed()) throw new Error('Sesión SOL no disponible.'); };
   window.__CONTROL_SOL__ = Object.freeze({
     context: () => allowed() ? { vehicleId:selected, token:getAccessToken(), name:$('#vehicle-name').textContent,
-      ready:hasControlAccess() && !demoController.isActive(),
+      ready:hasControlAccess() && !demoController.isActive() && !manualControlActive(),
       powerReady:hasApiControlAccess() && Boolean(stopCommand) && !demoController.isActive() && !dispatcher.isBusy(),
       stopReady:!switchingVehicle && vehicleActive && Boolean(stopCommand),
       powerEnabled:manualControlEnabled, demoActive:demoController.isActive(),
@@ -83,7 +83,7 @@ async function openSolPanel() {
     root.append(css, native, $('#sol-native-template').content.cloneNode(true));
   }
   try {
-    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-4').catch(error=>{solLoad=null;throw error;});
+    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-5').catch(error=>{solLoad=null;throw error;});
     await solLoad;
     if (allowed()) await window.__SOL_NATIVE_API__.connect();
   } catch (error) {

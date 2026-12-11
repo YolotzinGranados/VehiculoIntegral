@@ -32,3 +32,5 @@ test("physical confirm is unavailable for offline proposal",async()=>{
   assert.equal(h.document.getElementById("confirmButton").hidden,true);
   await h.handlers.confirmButtonclick();assert.equal(h.sent.length,0);
 });
+
+test("direct voice only accepts exact active movement commands",()=>{const h=harness(); assert.equal(h.run('directCommand('+valid+',commands).nombre'),"AVANZAR"); assert.equal(h.run('directCommand({valido:true,id_comando:1,comando:"AVANZAR",codigo:99},commands)'),null); assert.equal(h.run('directCommand({valido:true,id_comando:2,comando:"ENCENDIDO",codigo:12},[{activo:true,id_comando:2,nombre:"ENCENDIDO",codigo:12}])'),null); assert.equal(h.run('directCommand('+valid+',commands.concat(commands))'),null);});
