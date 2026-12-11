@@ -911,3 +911,11 @@
     transition: none;
   }
 }
+
+/* Mantener los indicadores internos sin mostrarlos en el mando. */
+#view-control #joystick-availability,
+#view-control #direction-availability,
+#view-control .pala-feedback,
+#view-control .pala-stick-help {
+  display: none !important;
+}
