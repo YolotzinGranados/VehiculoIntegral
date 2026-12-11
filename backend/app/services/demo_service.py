@@ -61,6 +61,15 @@ class DemoService:
                 self._demos.eliminar_movimiento(movimiento["id_demo_movimiento"], conn)
             self._demos.eliminar(id_demo, conn)
 
+    def eliminar_vacia(self, id_vehiculo: int, id_demo: int) -> None:
+        # La FK de movimientos protege la DEMO si alguien agrega un movimiento
+        # después de la consulta de DEMOs vacías. No borrar movimientos aquí.
+        with self._db.transaction() as conn:
+            self.obtener_de_vehiculo(id_vehiculo, id_demo, conn)
+            if self._demos.obtener_movimientos(id_demo, conn):
+                raise ConflictError("La DEMO ya contiene movimientos")
+            self._demos.eliminar(id_demo, conn)
+
     # ---------- movimientos de demo ----------
     def _validar_comando_del_vehiculo(self, id_vehiculo: int, id_comando: int, conn) -> None:
         comando = next((c for c in self._comandos.listar_por_vehiculo(id_vehiculo, conn)
