@@ -59,9 +59,9 @@ def crear_comando(id_vehiculo: IdVehiculo, datos: ComandoIn,
     "/{id_comando}/actualizar",
     response_model=ComandoOut,
     dependencies=[Depends(requiere_admin), Depends(requiere_vehiculo)],
-    summary="Cambiar el estado de una asignación",
+    summary="Validar una asignación",
     description=(
-        "El estado es por vehículo. Los datos del comando pertenecen al catálogo oficial compartido.\n\n"
+        "V2 no permite desactivar asignaciones individualmente. Los datos del catálogo son inmutables.\n\n"
         "**Stored Procedures:** `sp_obtener_comandos_vehiculo` (pertenencia y duplicados), `sp_actualizar_comando`."
     ),
     responses={**AUTH, **NO_ENCONTRADO, **CONFLICTO, **BD},
@@ -79,7 +79,7 @@ def actualizar_comando(id_vehiculo: IdVehiculo, id_comando: IdComando, datos: Co
     description=(
         "Conserva el catálogo oficial y el historial. Se rechaza si el comando está en uso en una DEMO o es DETENER.\n\n"
         "**Stored Procedures:** `sp_obtener_comandos_vehiculo`, `sp_obtener_demos`, "
-        "`sp_obtener_movimientos_demo` (validaciones), `sp_eliminar_comando`."
+        "`sp_obtener_movimientos_demo` (validaciones). Se retira únicamente la relación del vehículo si no tiene referencias."
     ),
     responses={**AUTH, **NO_ENCONTRADO, **CONFLICTO, **BD},
 )
