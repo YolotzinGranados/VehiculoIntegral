@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AutoArm,trackingLossAction} from '../frontend/assets/js/cv/auto-arm.js';
+import {AutoArm,trackingLossAction,canResumeAfterStop} from '../frontend/assets/js/cv/auto-arm.js';
 test('auto arm requires explicit camera request, readiness and sustained neutral',()=>{
  const a=new AutoArm(250,200);
  assert.equal(a.observe('NEUTRO',0,true),false);
@@ -35,4 +35,19 @@ test('normal stop rearm survives absent hands but requires fresh sustained neutr
  // A manual or safety cancellation must never rearm on neutral alone.
  a.request();a.cancel();
  for(const t of [700,800,900,1000])assert.equal(a.observe('NEUTRO',t,true),false);
+});
+
+test('persistent enablement resumes only after accepted stop and fresh neutral',()=>{
+ const base={enabled:true,requested:true,confirmed:true,alreadyStopped:false,hadMotion:true,ready:true};
+ assert.equal(canResumeAfterStop(base),true);
+ for(const key of ['enabled','requested','confirmed','ready'])assert.equal(canResumeAfterStop({...base,[key]:false}),false);
+ assert.equal(canResumeAfterStop({...base,confirmed:false,alreadyStopped:true}),false);
+ assert.equal(canResumeAfterStop({...base,confirmed:false,alreadyStopped:true,hadMotion:false}),true);
+ const gate=new AutoArm(250,200);
+ for(let cycle=0;cycle<3;cycle++){
+   gate.request();const t=cycle*1000;
+   assert.equal(gate.observe('AVANZAR',t,true),false);
+   for(const offset of [100,200,300])assert.equal(gate.observe('NEUTRO',t+offset,true),false);
+   assert.equal(gate.observe('NEUTRO',t+400,true),true);
+ }
 });

@@ -14,9 +14,15 @@ export class AutoArm {
 }
 
 // Missing hands in confirmed idle never authorize a movement. A new sustained
-// neutral is mandatory. Loss during an active/pending command stays latched off.
+// neutral is mandatory. Active/pending loss requires a stop before any resume.
 export function trackingLossAction({armed,moving,pending}){
   if(armed&&(moving||pending))return 'safety-stop';
   if(armed)return 'wait-neutral';
   return 'reset-neutral';
+}
+
+// User enablement is distinct from movement permission. A fresh neutral is
+// still required by AutoArm after this gate succeeds.
+export function canResumeAfterStop({enabled,requested,confirmed,alreadyStopped,hadMotion,ready}){
+  return Boolean(enabled&&requested&&ready&&(confirmed||(!hadMotion&&alreadyStopped)));
 }
