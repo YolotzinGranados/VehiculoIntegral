@@ -9,3 +9,6 @@ Integrado debajo de CONTROL, sin alterar los otros paneles ni el backend. Three.
 
 ## Límites
 Pose estática, no representa estado real ni último comando. No se habilitan movimientos DEMO o REAL hasta validar geometría, colisiones, pivotes y límites. No hay confirmación de ejecución física. No hay resultados de FPS o latencia medidos. Materiales V6 aproximados. No se incluyen mediciones nuevas.
+
+## Revisión 2
+Carga automática una sola vez al entrar el visor en pantalla. Si falta el activo publicado, conserva la opción de archivo local. Encuadre más cercano, luces de relleno y material no metálico para GLB V6 con colores por vértice. El archivo binario debe subirse a la ruta indicada arriba; no está incluido todavía. Sin control físico.

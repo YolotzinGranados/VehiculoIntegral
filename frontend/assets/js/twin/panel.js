@@ -11,6 +11,7 @@ const controls = ['twin-reset','twin-in','twin-out','twin-full'].map($);
 const MAX_BYTES = 20 * 1024 * 1024;
 let engine, enginePromise, currentModel, frame = 0, generation = 0;
 let visible = false;
+let autoAttempted = false;
 function tell(message) { status.textContent = message; }
 function disposeObject(root) {
   const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -57,6 +58,7 @@ async function initialize() {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
     renderer.domElement.setAttribute('aria-hidden','true');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x101827);
@@ -66,8 +68,8 @@ async function initialize() {
     orbit.enableDamping = false;
     orbit.maxPolarAngle = Math.PI * .49;
     orbit.addEventListener('change',render);
-    scene.add(new THREE.HemisphereLight(0xffffff,0x65748a,2));
-    const key = new THREE.DirectionalLight(0xffffff,3);
+    scene.add(new THREE.HemisphereLight(0xffffff,0xb0b8c3,2.6));
+    const key = new THREE.DirectionalLight(0xffffff,3.4);
     key.position.set(.4,.6,.35);
     key.castShadow = true;
     key.shadow.mapSize.set(1024,1024);
@@ -76,12 +78,18 @@ async function initialize() {
     key.shadow.camera.near = .01; key.shadow.camera.far = 3;
     key.shadow.bias = -.0001;
     scene.add(key);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshStandardMaterial({color:0x243244,roughness:.9}));
+    const fill = new THREE.DirectionalLight(0xfff4dd,2.2);
+    fill.position.set(.2,.25,-.35);
+    scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xdbeafe,1.5);
+    rim.position.set(-.35,.3,.15);
+    scene.add(rim);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(.8,.8),new THREE.MeshStandardMaterial({color:0x243244,roughness:.9}));
     ground.rotation.x = -Math.PI/2;
     ground.position.y = -.0005;
     ground.receiveShadow = true;
     scene.add(ground);
-    const grid = new THREE.GridHelper(3,60,0x4b6078,0x34465a);
+    const grid = new THREE.GridHelper(.8,40,0x4b6078,0x34465a);
     grid.position.y = -.0004;
     scene.add(grid);
     renderer.domElement.addEventListener('webglcontextlost',event => {
@@ -103,8 +111,8 @@ function frameModel(model) {
   const extent = Math.max(size.x,size.y,size.z);
   if (!Number.isFinite(extent) || extent <= 0 || bounds.isEmpty()) throw Error('Geometría vacía o inválida.');
   orbit.target.copy(center);
-  const distance = extent * 2.6 / Math.min(1,Math.max(.4,camera.aspect));
-  camera.position.copy(center).add(new THREE.Vector3(1,.65,1).normalize().multiplyScalar(distance));
+  const distance = extent * 1.75 / Math.min(1,Math.max(.45,camera.aspect));
+  camera.position.copy(center).add(new THREE.Vector3(1,.7,-1.25).normalize().multiplyScalar(distance));
   camera.near = Math.max(extent/1000,.00001);
   camera.far = Math.max(extent*40,4);
   orbit.minDistance = extent*.5;
@@ -132,7 +140,20 @@ async function load(bufferPromise,name) {
     const gltf = await e.loader.parseAsync(buffer,'');
     pending = gltf.scene;
     if (request !== generation) {disposeObject(pending); return;}
-    pending.traverse(o => {if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    pending.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.receiveShadow = true;
+      // The V6 has vertex colors and no explicit glTF material. Default metallic
+      // response without an environment map can make painted surfaces almost black.
+      if (!json.materials?.length && o.geometry.getAttribute('color')) {
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (m?.isMeshStandardMaterial) {
+            m.color.set(0xffffff); m.vertexColors = true;
+            m.metalness = .03; m.roughness = .82; m.needsUpdate = true;
+          }
+        }
+      }
+    });
     frameModel(pending);
     if (currentModel) {e.scene.remove(currentModel);disposeObject(currentModel);}
     currentModel = pending; pending = null;
@@ -145,7 +166,7 @@ async function load(bufferPromise,name) {
     resize(); render();
   } catch(error) {
     if (pending) disposeObject(pending);
-    if (request === generation) tell('No se pudo cargar: '+(error?.message || 'error desconocido'));
+    if (request === generation) tell(currentModel ? 'Se conserva el modelo local. '+(error?.message || 'Error de carga.') : (error?.message || 'No se pudo cargar el modelo.'));
   }
 }
 async function getHosted() {
@@ -158,7 +179,13 @@ async function getHosted() {
 if (stage && viewport && file) {
   const observer = new IntersectionObserver(entries => {
     visible = entries.some(x=>x.isIntersecting);
-    if (visible) resize();
+    if (visible) {
+      resize();
+      if (!autoAttempted && !currentModel && !generation) {
+        autoAttempted = true;
+        void load(getHosted(),'Excavadora 970 V6');
+      }
+    }
     else if (frame) {cancelAnimationFrame(frame);frame=0;}
   });
   observer.observe(stage);
@@ -169,7 +196,7 @@ if (stage && viewport && file) {
     if (selected.size>MAX_BYTES) {tell('El archivo supera 20 MB.');return;}
     void load(selected.arrayBuffer(),selected.name);
   });
-  hosted.addEventListener('click',()=>void load(getHosted(),'Excavadora 970 V6'));
+  hosted.addEventListener('click',()=>{autoAttempted=true;void load(getHosted(),'Excavadora 970 V6');});
   $('twin-reset').addEventListener('click',()=>{if(currentModel){frameModel(currentModel);render();}});
   function zoom(factor) {
     if(!engine || !currentModel)return;
