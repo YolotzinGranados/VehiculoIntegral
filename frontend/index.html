@@ -43,7 +43,84 @@
     @media(max-width:420px){.control-navigation .view-tabs button{padding-inline:.25rem;font-size:.85rem;}}
   </style>
   <link rel="stylesheet" href="./assets/css/integral-theme.css?v=1">
-  <link rel="stylesheet" href="./assets/css/viewport-layout.css?v=10">
+  <link rel="stylesheet" href="./assets/css/viewport-layout.css?v=11">
+  <style id="phone-critical-layout">
+/* Phone shell: critical CSS is included in the document to avoid stale external styles. */
+@media (max-width:760px), (max-width:1100px) and (any-pointer:coarse){
+ html,body{margin:0!important;min-width:0!important;width:100%;max-width:100%;overflow:hidden!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ .app-shell:not([hidden]){position:fixed!important;inset:0 0 auto!important;display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:100%!important;height:100vh!important;height:var(--phone-visible-height,100dvh)!important;min-height:0!important;max-height:none!important;overflow:hidden!important;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)!important}
+ .app-shell>.user-session-bar{display:flex!important;flex:0 0 auto!important;min-height:0!important;padding:2px 7px!important;gap:5px!important}
+ .app-shell>.user-session-bar>div{min-width:0;gap:5px!important}
+ .app-shell>.user-session-bar .user-session-mark{width:24px!important;height:24px!important;flex:0 0 24px!important;font-size:13px!important}
+ .app-shell>.user-session-bar strong{font-size:12px!important;line-height:1.1}
+ .app-shell>.user-session-bar small{display:none!important}
+ .app-shell>.user-session-bar button{min-height:32px!important;padding:3px 7px!important;font-size:11px!important;white-space:nowrap}
+ .app-shell>.app-header{flex:0 0 auto!important;padding:3px 0!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+ .app-shell>.app-header>.app-container{width:calc(100% - 12px)!important;padding:0!important;max-width:none!important}
+ .app-shell>.app-header .header-main{display:grid!important;grid-template-columns:28px minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:center!important;gap:5px!important}
+ .app-shell>.app-header .brand-lockup{grid-column:1!important;grid-row:1!important;min-width:0!important;gap:0!important}
+ .app-shell>.app-header .brand-mark{width:26px!important;height:26px!important;flex:0 0 26px!important;font-size:14px!important;border-radius:6px!important}
+ .app-shell>.app-header .brand-lockup>div:nth-child(2){position:absolute!important;clip-path:inset(50%)!important;width:1px!important;height:1px!important;overflow:hidden!important;white-space:nowrap!important}
+ .app-shell>.app-header .header-vehicle{display:none!important}
+ .app-shell>.app-header .vehicle-form{grid-column:2!important;grid-row:1!important;display:grid!important;gap:0!important;width:100%!important;min-width:0!important;margin:0!important}
+ .app-shell>.app-header .vehicle-form>label{position:absolute!important;clip-path:inset(50%)!important;width:1px!important;height:1px!important;overflow:hidden!important;white-space:nowrap!important}
+ .app-shell>.app-header .vehicle-fields{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:4px!important}
+ .app-shell>.app-header .vehicle-fields>*{min-width:0!important;min-height:36px!important;height:36px!important;padding:3px 7px!important;line-height:1.2!important}
+ .app-shell>.app-header #vehicle-id{font-size:16px!important}
+ .app-shell>.app-header #vehicle-submit{font-size:12px!important;white-space:nowrap!important}
+ .app-shell>.app-header #vehicle-feedback{margin:0!important;font-size:10px!important;line-height:1.2!important;overflow-wrap:anywhere}
+ .app-shell>.app-header #vehicle-feedback:empty{display:none!important}
+ .app-shell>#main-content{flex:1 1 0!important;min-height:0!important;max-height:none!important;width:calc(100% - 10px)!important;padding:3px 0!important;margin:0 auto!important;gap:4px!important;overflow:hidden!important}
+ #main-content>.control-navigation{display:block!important;min-width:0!important;margin:0!important}
+ #main-content>.control-navigation .view-tabs{display:none!important}
+ #main-content>.control-navigation .mobile-view-navigation{display:flex!important;position:relative;align-items:center;width:100%;min-height:40px;border:1px solid #fec70a;border-radius:8px;background:#162238;color:#fec70a}
+ #mobile-view-select{appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;min-height:40px;padding:4px 28px 4px 30px;font:700 16px/1.15 system-ui,sans-serif;border:0;border-radius:8px;background:transparent;color:#f8df70}
+ .mobile-view-navigation>i{position:absolute;pointer-events:none}
+ .mobile-view-navigation>i:first-of-type{left:9px}
+ .mobile-view-navigation>.mobile-nav-arrow{right:9px}
+ .app-shell>.app-footer{display:block!important;flex:0 0 auto!important;min-height:0!important;margin:0!important;padding:0!important}
+ .app-shell>.app-footer .footer-content{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;min-height:0!important;max-width:none!important;width:100%!important;gap:0!important;margin:0!important;padding:3px 5px!important}
+ .app-shell>.app-footer .footer-brand,.app-shell>.app-footer .footer-note{display:none!important}
+ .app-shell>.app-footer .footer-credit{font-size:10px!important;line-height:1.15!important;text-align:center!important;margin:0!important;overflow-wrap:anywhere}
+ #main-content>[role=tabpanel]:not([hidden]){min-height:0!important;overscroll-behavior:contain;overflow:auto!important;scrollbar-width:none}
+ #main-content>[role=tabpanel]:not([hidden])::-webkit-scrollbar{display:none}
+}
+@media (max-width:760px) and (orientation:portrait), (max-width:1100px) and (any-pointer:coarse) and (orientation:portrait){
+ .app-shell>#main-content{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,clamp(84px,15dvh,126px)) minmax(0,1fr)!important}
+ #main-content>#digital-twin{grid-column:1!important;grid-row:3!important;display:grid!important;grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr)!important;gap:4px!important;padding:4px!important;min-height:0!important;height:100%!important;max-height:100%!important;overflow:hidden!important}
+ #main-content>#digital-twin .twin-heading{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;min-width:0;margin:0}
+ #main-content>#digital-twin .twin-heading .eyebrow{font-size:9px;letter-spacing:.03em}
+ #main-content>#digital-twin .twin-heading h3{font-size:13px;line-height:1.1}
+ #main-content>#digital-twin .twin-mode{font-size:9px;line-height:1.1;padding:2px 4px}
+ #main-content>#digital-twin .twin-layout{display:block!important;height:100%!important;min-height:0!important}
+ #main-content>#digital-twin .twin-stage{height:100%!important;min-height:0!important;max-height:none!important;width:100%!important}
+ #main-content>#digital-twin .twin-info{display:none!important}
+ #main-content>[role=tabpanel]:not([hidden]){grid-column:1!important;grid-row:4!important}
+}
+</style>
+  <script>
+    (() => {
+      const phone = window.matchMedia('(max-width:760px), (max-width:1100px) and (any-pointer:coarse)');
+      let pending = 0;
+      const resize = () => {
+        pending = 0;
+        const root = document.documentElement;
+        const viewport = window.visualViewport;
+        if (!phone.matches || (viewport && Math.abs(viewport.scale - 1) > 0.02)) {
+          root.style.removeProperty('--phone-visible-height');
+          return;
+        }
+        const height = Math.floor(viewport?.height || window.innerHeight);
+        if (height > 0) root.style.setProperty('--phone-visible-height', height + 'px');
+      };
+      const schedule = () => { if (!pending) pending = requestAnimationFrame(resize); };
+      window.addEventListener('resize', schedule, {passive:true});
+      window.addEventListener('pageshow', schedule);
+      window.visualViewport?.addEventListener('resize', schedule, {passive:true});
+      phone.addEventListener?.('change', schedule);
+      resize();
+    })();
+  </script>
 </head>
 
 <body>
