@@ -36,3 +36,6 @@ El visor carga exclusivamente el GLB publicado en assets/models, sin selector ni
 
 ## Corrección de desplazamiento visible
 La cámara no acompaña automáticamente la raíz; el suelo permanece fijo. Los alias IZQUIERDA/DERECHA del catálogo se normalizan al giro diferencial. La integración de pose continúa al desplazar la página (solo se suspende el render), conservando STOP, límite temporal, pérdida de foco y desconexión. No cambia el control físico.
+
+## Representación vertical V6
+SUBIR/BAJAR_BRAZO (alias de pala) mueven el boom en ±10° respecto a la pose original. Los cilindros secundarios acompañan el brazo; el principal conserva la base y orienta el vástago al pasador móvil. El contacto geométrico previamente reportado no se considera resuelto; aproximación visual, no validación de colisiones o carrera física. Se carga el modelo al iniciar el visor aunque esté fuera del viewport. Sin cambios en backend o actuación física.

@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {stepBoom,MAX_BOOM_ANGLE} from '../frontend/assets/js/twin/boom.js';
+test('raise lower and clamp',()=>{let a=0;for(let i=0;i<100;i++)a=stepBoom(a,'SUBIR_BRAZO',.05);assert.equal(a,MAX_BOOM_ANGLE);for(let i=0;i<100;i++)a=stepBoom(a,'BAJAR_BRAZO',.05);assert.equal(a,-MAX_BOOM_ANGLE);assert.throws(()=>stepBoom(a,'DETENER',.05));});

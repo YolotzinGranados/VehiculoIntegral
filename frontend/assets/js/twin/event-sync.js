@@ -2,7 +2,7 @@ import {normalizeCommandName} from '../domain/command-catalog.js';
 // Read-only projection of existing WebSocket events. No network operations.
 const movementTypes=new Set(['movimiento','demo_movimiento']);
 const aliases=Object.freeze({IZQUIERDA:'GIRAR_IZQUIERDA',DERECHA:'GIRAR_DERECHA',PALA_IZQUIERDA:'TORRETA_IZQUIERDA',IZQUIERDA_PALA:'TORRETA_IZQUIERDA',ABRIR_PALA:'TORRETA_IZQUIERDA',PALA_DERECHA:'TORRETA_DERECHA',DERECHA_PALA:'TORRETA_DERECHA',CERRAR_PALA:'TORRETA_DERECHA',SUBIR_PALA:'SUBIR_BRAZO',PALA_ARRIBA:'SUBIR_BRAZO',BAJAR_PALA:'BAJAR_BRAZO',PALA_ABAJO:'BAJAR_BRAZO'});
-const drive=new Set(['AVANZAR','RETROCEDER','GIRAR_IZQUIERDA','GIRAR_DERECHA','DETENER','TORRETA_IZQUIERDA','TORRETA_DERECHA']);
+const drive=new Set(['AVANZAR','RETROCEDER','GIRAR_IZQUIERDA','GIRAR_DERECHA','DETENER','TORRETA_IZQUIERDA','TORRETA_DERECHA','SUBIR_BRAZO','BAJAR_BRAZO']);
 export function createTwinEventFilter(){
  let vehicle=null,online=false,watermark=0;
  const seen=new Map();

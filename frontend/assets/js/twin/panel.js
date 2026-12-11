@@ -1,7 +1,8 @@
-import {createTwinEventFilter} from './event-sync.js?v=3';
+import {createBoomRig} from './boom.js?v=1';
+import {createTwinEventFilter} from './event-sync.js?v=4';
 import {matchesValidatedModel} from './turret.js';
 import {createTrackMarkers} from './track-markers.js?v=1';
-import {createLocalDemo} from './local-demo.js?v=4';
+import {createLocalDemo} from './local-demo.js?v=5';
 // Fase 2.2: visor y DEMO de traslación, sin API, WSS ni actuación física.
 const $ = id => document.getElementById(id);
 const stage = $('twin-stage');
@@ -14,7 +15,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 let engine, enginePromise, currentModel, frame = 0, generation = 0;
 let visible = false;
 let autoAttempted = false;
-let demo, basePosition, baseQuaternion, trackMarkers, turret, turretBase;
+let demo, basePosition, baseQuaternion, trackMarkers, turret, turretBase, boomRig;
 function tell(message) { status.textContent = message; }
 function disposeObject(root) {
   const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -179,7 +180,8 @@ async function load(bufferPromise,name) {
     trackMarkers=compatible?createTrackMarkers(e.THREE,currentModel):null;
     turret=currentModel.getObjectByName('torreta');
     turretBase=turret?.quaternion.clone();
-    demo?.setReady(compatible,validatedTurret&&Boolean(turret));
+    boomRig=validatedTurret?createBoomRig(e.THREE,currentModel):null;
+    demo?.setReady(compatible,validatedTurret&&Boolean(turret),Boolean(boomRig));
     $('twin-turret-state').textContent=validatedTurret&&turret?'Plataforma DEMO habilitada · modelo V6 verificado':'Plataforma bloqueada · modelo no verificado';
     $('twin-track-visual').textContent=trackMarkers?'Bandas: marcadores móviles DEMO':'Bandas: sin animación para este modelo';
     placeholder.hidden = true;
@@ -224,6 +226,7 @@ if (stage && viewport) {
       currentModel.quaternion.copy(baseQuaternion).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),pose.yaw));
       trackMarkers?.apply(pose.left,pose.right);
       if(turret&&turretBase)turret.quaternion.copy(turretBase).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),pose.turret||0));
+      boomRig?.apply(pose.boom||0);
       // Keep the camera and ground fixed so translation is visible.
     }
   });
@@ -262,7 +265,7 @@ if (stage && viewport) {
     source.textContent=event.source+' · '+(event.demo?'evento DEMO':'registro recibido; ejecución física no confirmada');
     if(follow.checked){
       if(event.animated)demo.receive(event.command);
-      else demo.stop(['SUBIR_BRAZO','BAJAR_BRAZO'].includes(event.command)?'Brazo: animación pendiente de corregir anclaje hidráulico':'Comando recibido · animación no disponible');
+      else demo.stop('Comando recibido · animación no disponible');
     }
   });
   const observer = new IntersectionObserver(entries => {
@@ -277,6 +280,7 @@ if (stage && viewport) {
     else {if(frame){cancelAnimationFrame(frame);frame=0;}}
   });
   observer.observe(stage);
+  if(!autoAttempted){autoAttempted=true;void checkPublished();}
   new ResizeObserver(resize).observe(viewport);
   $('twin-reset').addEventListener('click',()=>{if(currentModel){frameModel(currentModel);render();}});
   function zoom(factor) {

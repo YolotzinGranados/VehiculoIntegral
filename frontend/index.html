@@ -189,12 +189,13 @@
                 </div>
                 <p class="eyebrow">DEMO · PLATAFORMA</p>
                 <div class="twin-drive-grid"><button style="grid-column:1" type="button" data-twin-drive="TORRETA_IZQUIERDA" disabled>↶ Girar plataforma</button><button style="grid-column:3" type="button" data-twin-drive="TORRETA_DERECHA" disabled>Girar plataforma ↷</button></div>
+                <div class="twin-drive-grid"><button type="button" data-twin-drive="SUBIR_BRAZO" disabled>↑ Subir pala</button><button type="button" data-twin-drive="BAJAR_BRAZO" disabled>↓ Bajar pala</button></div>
                 <p id="twin-turret-state" class="twin-note">Plataforma: esperando modelo verificado</p>
                 <button type="button" class="twin-secondary" id="twin-demo-reset" disabled>Restablecer pose virtual</button>
                 <p id="twin-demo-state" role="status">Esperando modelo oficial V6</p>
                 <p id="twin-track-visual" class="twin-note">Bandas: esperando modelo compatible</p>
                 <p id="twin-track-state">Izq. 0 / Der. 0 mm/s (simulados)</p>
-                <p class="twin-note">Órdenes locales de hasta 1 s. Brazo y cucharón bloqueados. Plataforma solo para el V6 verificado; recorrido muestreado, no certificado. STOP virtual no detiene el vehículo físico.</p>
+                <p class="twin-note">Órdenes locales de hasta 1 s. Brazo principal: representación aproximada ±10°; cucharón y brazo secundario conservan su ángulo relativo. Plataforma solo para el V6 verificado; recorrido muestreado, no certificado. STOP virtual no detiene el vehículo físico.</p>
               </div>
 
               <p class="twin-note">Validación geométrica pendiente. Los controles de cámara no envían comandos ni escriben en RDS.</p>
@@ -682,5 +683,5 @@
     </footer>
   </div>
 
-<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js?v=mobile-fit-1"></script><script type="module" src="./assets/js/twin/panel.js?v=10"></script></body>
+<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js?v=mobile-fit-1"></script><script type="module" src="./assets/js/twin/panel.js?v=11"></script></body>
 </html>
