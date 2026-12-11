@@ -8,7 +8,8 @@ from app.repositories.demo_repository import DemoRepository
 from app.services.vehiculo_service import VehiculoService
 
 
-STOP_COMMAND_ID = 19
+def es_detener(comando: dict) -> bool:
+    return comando["codigo"] == 0 or comando["nombre"].strip().upper() == "DETENER"
 
 
 class ComandoService:
@@ -58,8 +59,8 @@ class ComandoService:
                             c["codigo"] == datos.codigo), None)
             if oficial is None:
                 raise ConflictError("Selecciona un comando disponible del catálogo oficial")
-            if oficial["id_comando"] != STOP_COMMAND_ID and not any(
-                    c["id_comando"] == STOP_COMMAND_ID and c["activo"] for c in catalogo):
+            if not es_detener(oficial) and not any(
+                    es_detener(c) and c["activo"] for c in catalogo):
                 raise ConflictError("Asigna y activa DETENER primero")
         id_comando = self._comandos.crear(id_vehiculo, datos.nombre, datos.codigo, oficial["descripcion"])
         return self.obtener_de_vehiculo(id_vehiculo, id_comando)
@@ -87,9 +88,9 @@ class ComandoService:
             if activo == actual["activo"]:
                 return actual
             if not activo:
-                if id_comando == STOP_COMMAND_ID:
+                if es_detener(actual):
                     raise ConflictError("DETENER debe permanecer activo")
-                self._proteger_demo(id_vehiculo, id_comando, conn)
+                raise ConflictError("La base V2 no admite desactivar comandos individualmente; la asignación permanece activa")
             self._comandos.actualizar(id_vehiculo, id_comando, actual["nombre"], actual["codigo"],
                                      actual["descripcion"], activo, conn)
             return self.obtener_de_vehiculo(id_vehiculo, id_comando, conn)
@@ -97,8 +98,8 @@ class ComandoService:
     def eliminar(self, id_vehiculo: int, id_comando: int) -> None:
         with self._db.transaction() as conn:
             self._vehiculos.obtener_existente(id_vehiculo, conn)
-            self.obtener_de_vehiculo(id_vehiculo, id_comando, conn)
-            if id_comando == STOP_COMMAND_ID:
+            actual = self.obtener_de_vehiculo(id_vehiculo, id_comando, conn)
+            if es_detener(actual):
                 raise ConflictError("DETENER debe permanecer asignado")
             self._proteger_demo(id_vehiculo, id_comando, conn)
             self._comandos.eliminar(id_vehiculo, id_comando, conn)
