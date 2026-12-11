@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./assets/css/auth.css">
   <link rel="stylesheet" href="./assets/css/lab-cv.css?v=3">
   <link rel="stylesheet" href="./assets/css/sensorial.css?v=3">
-  <link rel="stylesheet" href="./assets/css/digital-twin.css?v=3">
+  <link rel="stylesheet" href="./assets/css/digital-twin.css?v=4">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
   <style>
     #view-monitor .demo-card, .app-shell .action-card, .app-shell .ws-event,
@@ -604,12 +604,12 @@
 <details class="sensor-details"><summary>Catálogo y asociaciones disponibles</summary><ul id="sen-catalog" class="sensor-catalog"></ul></details><details class="sensor-details"><summary>Guía de gestos</summary><p>Desde neutral: inclina hacia atrás para avanzar, hacia enfrente para retroceder, a la izquierda para ir a la derecha y a la derecha para ir a la izquierda. Sube o baja el teléfono sin inclinarlo para mover la pala. Gira el teléfono a la izquierda para pala derecha y a la derecha para pala izquierda. Agita lateralmente tres impulsos alternos para luces. Si existe APAGAR_LUCES se usa; de otro modo LUCES alterna su estado. Suelta para detener.</p></details></article></div></section>
         <section id="digital-twin" class="panel-card twin-panel" aria-labelledby="twin-title">
           <header class="twin-heading">
-            <div><p class="eyebrow">GEMELO DIGITAL / FASE 2.1</p><h3 id="twin-title">Excavadora 970 TOP</h3></div>
-            <span class="twin-mode">SOLO VISUALIZACIÓN</span>
+            <div><p class="eyebrow">GEMELO DIGITAL / FASE 2.2</p><h3 id="twin-title">Excavadora 970 TOP</h3></div>
+            <span class="twin-mode">DEMO LOCAL · REAL BLOQUEADO</span>
           </header>
           <div class="twin-layout">
             <div class="twin-stage" id="twin-stage">
-              <div id="twin-canvas" class="twin-canvas" role="img" aria-label="Vista tridimensional estática de la excavadora"></div>
+              <div id="twin-canvas" class="twin-canvas" role="img" aria-label="Vista tridimensional de la excavadora virtual"></div>
               <p id="twin-placeholder" class="twin-placeholder">Selecciona el GLB para visualizar la excavadora.</p>
               <div class="twin-toolbar" aria-label="Controles de cámara">
                 <button type="button" id="twin-reset" disabled aria-label="Restablecer cámara"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
@@ -619,7 +619,21 @@
               </div>
             </div>
             <aside class="twin-info">
-              <dl><dt>Modelo</dt><dd id="twin-model">Sin cargar</dd><dt>Pose</dt><dd>Estática · no validada</dd><dt>Modo REAL</dt><dd>Desarmado / no disponible</dd><dt>Último comando</dt><dd>No sincronizado</dd></dl>
+              <dl><dt>Modelo</dt><dd id="twin-model">Sin cargar</dd><dt>Pose</dt><dd id="twin-pose">Estática · no validada</dd><dt>Modo REAL</dt><dd>Desarmado / no disponible</dd><dt>Último comando DEMO local</dt><dd id="twin-demo-last">—</dd></dl>
+              <div class="twin-demo-controls" aria-label="Simulación local del desplazamiento">
+                <p class="eyebrow">DEMO · DESPLAZAMIENTO</p>
+                <div class="twin-drive-grid">
+                  <button type="button" data-twin-drive="AVANZAR" disabled>↑ Avanzar</button>
+                  <button type="button" data-twin-drive="GIRAR_IZQUIERDA" disabled>← Izquierda</button>
+                  <button type="button" data-twin-drive="DETENER" class="twin-demo-stop" disabled>STOP virtual</button>
+                  <button type="button" data-twin-drive="GIRAR_DERECHA" disabled>Derecha →</button>
+                  <button type="button" data-twin-drive="RETROCEDER" disabled>↓ Retroceder</button>
+                </div>
+                <button type="button" class="twin-secondary" id="twin-demo-reset" disabled>Restablecer pose virtual</button>
+                <p id="twin-demo-state" role="status">Carga un GLB V6 compatible</p>
+                <p id="twin-track-state">Izq. 0 / Der. 0 mm/s (simulados)</p>
+                <p class="twin-note">Órdenes locales de hasta 1 s. Brazo, plataforma y cucharón bloqueados hasta validar colisiones. STOP virtual no detiene el vehículo físico.</p>
+              </div>
               <label class="twin-file-label" for="twin-file">Abrir GLB local (alternativa)</label>
               <input id="twin-file" type="file" accept=".glb,model/gltf-binary">
               <button class="twin-secondary" type="button" id="twin-hosted">Cargar modelo publicado</button>
@@ -650,5 +664,5 @@
     </footer>
   </div>
 
-<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js"></script><script type="module" src="./assets/js/twin/panel.js?v=3"></script></body>
+<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js"></script><script type="module" src="./assets/js/twin/panel.js?v=4"></script></body>
 </html>

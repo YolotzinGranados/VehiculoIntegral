@@ -23,3 +23,11 @@
 
 /* Visor único al final del área compartida de CONTROL, MONITOREO, SOL, CV y SENSORIAL. */
 #digital-twin{width:100%;margin-block:1.25rem;}
+
+.twin-demo-controls{border:1px solid var(--border);border-radius:10px;padding:.8rem;margin-bottom:1rem}
+.twin-drive-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin:.6rem 0}
+.twin-drive-grid button{min-height:48px;padding:.35rem;border:1px solid var(--border-strong);border-radius:7px;background:#172335;color:#e8eff9;font-size:.8rem;overflow-wrap:anywhere}
+.twin-drive-grid button:first-child,.twin-drive-grid button:last-child{grid-column:2}
+.twin-drive-grid button:disabled,.twin-demo-controls .twin-secondary:disabled{opacity:.45}
+.twin-drive-grid .twin-demo-stop{background:#631e2c;border-color:#fb7185;color:white}
+#twin-demo-state,#twin-track-state{font-size:.8rem;margin:.45rem 0;color:var(--text-muted)}

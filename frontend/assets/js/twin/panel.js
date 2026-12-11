@@ -1,4 +1,5 @@
-// Fase 2.1: visor estático, sin API, WebSocket, comandos ni animación articular.
+import {createLocalDemo} from './local-demo.js?v=1';
+// Fase 2.2: visor y DEMO de traslación, sin API, WSS ni actuación física.
 const $ = id => document.getElementById(id);
 const stage = $('twin-stage');
 const viewport = $('twin-canvas');
@@ -12,6 +13,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 let engine, enginePromise, currentModel, frame = 0, generation = 0;
 let visible = false;
 let autoAttempted = false;
+let demo, basePosition, baseQuaternion;
 function tell(message) { status.textContent = message; }
 function disposeObject(root) {
   const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -94,6 +96,7 @@ async function initialize() {
     scene.add(grid);
     renderer.domElement.addEventListener('webglcontextlost',event => {
       event.preventDefault();
+      demo?.stop('DEMO detenida por pérdida del contexto gráfico');
       tell('Contexto gráfico perdido. Recarga la página para recuperar el visor.');
     });
     viewport.replaceChildren(renderer.domElement);
@@ -123,6 +126,7 @@ function frameModel(model) {
 }
 async function load(bufferPromise,name) {
   const request = ++generation;
+  demo?.stop('Cargando modelo');
   tell('Cargando modelo y visor…');
   let pending;
   try {
@@ -158,11 +162,15 @@ async function load(bufferPromise,name) {
     if (currentModel) {e.scene.remove(currentModel);disposeObject(currentModel);}
     currentModel = pending; pending = null;
     e.scene.add(currentModel);
+    basePosition=currentModel.position.clone();
+    baseQuaternion=currentModel.quaternion.clone();
+    const compatible=['ejes_scad','chasis','torreta','boom','stick','bucket','oruga_izquierda','oruga_derecha'].every(n=>currentModel.getObjectByName(n));
+    demo?.setReady(compatible);
     placeholder.hidden = true;
     modelName.textContent = name;
     controls.forEach(b => b.disabled = false);
     $('twin-full').disabled = !stage.requestFullscreen;
-    tell('Modelo cargado. Arrastra para orbitar y utiliza los controles de cámara. Pose estática.');
+    tell('Modelo cargado. Arrastra para orbitar y utiliza los controles de cámara. DEMO local si el modelo es compatible.');
     resize(); render();
   } catch(error) {
     if (pending) disposeObject(pending);
@@ -190,6 +198,18 @@ async function checkPublished() {
   }
 }
 if (stage && viewport && file) {
+  demo=createLocalDemo({
+    root:$('digital-twin'),render,canRun:()=>visible&&Boolean(currentModel)&&Boolean(engine)&&!engine.renderer.getContext().isContextLost(),
+    applyPose(pose){
+      if(!currentModel||!engine)return;
+      const {THREE,camera,orbit}=engine;
+      const old=currentModel.position.clone();
+      currentModel.position.copy(basePosition).add(new THREE.Vector3(pose.x,0,pose.z));
+      currentModel.quaternion.copy(baseQuaternion).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),pose.yaw));
+      const offset=currentModel.position.clone().sub(old);
+      camera.position.add(offset);orbit.target.add(offset);orbit.update();
+    }
+  });
   const observer = new IntersectionObserver(entries => {
     visible = entries.some(x=>x.isIntersecting);
     if (visible) {
@@ -199,7 +219,7 @@ if (stage && viewport && file) {
         void checkPublished();
       }
     }
-    else if (frame) {cancelAnimationFrame(frame);frame=0;}
+    else {demo?.stop('DEMO detenida fuera de vista');if(frame){cancelAnimationFrame(frame);frame=0;}}
   });
   observer.observe(stage);
   new ResizeObserver(resize).observe(viewport);
