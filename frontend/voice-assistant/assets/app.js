@@ -1,9 +1,10 @@
 const API = "https://44.196.22.143:8000";
-const customerMode = new URLSearchParams(location.search).get("mode") === "customer";
+const nativeRoot = document.getElementById("sol-native-root")?.shadowRoot || null;
+const customerMode = !!nativeRoot || (typeof location !== "undefined" && new URLSearchParams(location.search).get("mode") === "customer");
 let VEHICLE_ID = 1, customerBridge = null, customerPoll = null;
 function customerContext(){try{return customerBridge?.context()||null;}catch{return null;}}
 function customerPath(suffix){return "/vehiculos/"+VEHICLE_ID+suffix;}
-const $ = (id) => document.getElementById(id);
+const $ = (id) => (nativeRoot || document).getElementById(id);
 let token = null, socket = null, commands = [], stopCommand = null;
 let guestSessionId = null;
 let mediaStream = null, voskModel = null, pcmNode = null, pcmSource = null, pcmMute = null;
@@ -62,7 +63,7 @@ function startDemoPreview(id) {
   return true;
 }
 function cancelDemoPreview() {
-  if(customerMode){void customerBridge?.cancelDemo().catch(error=>{demoNode("demoStatus").textContent=error.message;});return;}
+  if(customerMode){if(demoPreview)void customerBridge?.cancelDemo().catch(error=>{demoNode("demoStatus").textContent=error.message;});return;}
   if(!demoPreview)return;
   if (guestSessionId) {
     demoPreview.cancelRequested = true;
@@ -307,7 +308,7 @@ async function enableSol() {
     for(const track of stream.getAudioTracks()) track.addEventListener("ended",()=>{if(current())stopSol("El micrófono se desconectó.");});
     diag("diagEngine","Cargando Vosk"); diag("diagPackage","Cargando modelo español (~39 MB)");
     $("recordStatus").textContent="Cargando motor local de español…";
-    const model=new window.Vosk.Model(new URL("./assets/vosk/vosk-model-small-es-0.42.tar.gz",document.baseURI).href,-2);
+    const model=new window.Vosk.Model(new URL(nativeRoot ? "./voice-assistant/assets/vosk/vosk-model-small-es-0.42.tar.gz" : "./assets/vosk/vosk-model-small-es-0.42.tar.gz",document.baseURI).href,-2);
     voskModel=model;
     await awaitVoskModel(model);
     if(!current())return;
@@ -673,22 +674,24 @@ function connectPersistentSol(session) {
   };
 }
 function disconnectCustomer(){
+  if(nativeRoot && !token && !voiceSession)return;
   clearInterval(customerPoll); customerPoll=null; revokeVoiceSession(); controlsEnabled(false); token=null;
   $("disconnectButton").hidden=true; $("connectButton").disabled=false;
   $("connectButton").textContent="Conectar SOL"; serviceState("wsState","Desconectado");
 }
 async function startCustomerSession(){
-  try{customerBridge=window.parent!==window?window.parent.__CONTROL_SOL__:null;}catch{customerBridge=null;}
+  try{customerBridge=nativeRoot?window.__CONTROL_SOL__:window.parent!==window?window.parent.__CONTROL_SOL__:null;}catch{customerBridge=null;}
   const ctx=customerContext();
   if(!ctx?.token||!Number.isSafeInteger(ctx.vehicleId)){status("Sesión no disponible","Abre SOL desde CONTROL.");return;}
+  if(voiceSession && token===ctx.token && VEHICLE_ID===ctx.vehicleId)return;
   VEHICLE_ID=ctx.vehicleId; token=ctx.token; $("vehicleName").textContent=ctx.name||"Vehículo "+VEHICLE_ID;
   $("connectButton").disabled=true;
   try{
     commands=(await api(customerPath("/comandos"))).filter(c=>c.activo);
-    if(customerContext()?.token!==token)throw Error("La sesión cambió.");
+    if(customerContext()?.token!==token || !token || customerContext()?.vehicleId!==VEHICLE_ID)throw Error("La sesión cambió.");
     stopCommand=commands.find(c=>["DETENER","DETENER_TODO"].includes(c.nombre));
     voiceSession=true; $("disconnectButton").hidden=false; $("connectButton").textContent="SOL conectado";
-    serviceState("wsState","Compartido con CONTROL","ok"); controlsEnabled(ctx.ready);
+    serviceState("wsState","Compartido con CONTROL","ok"); controlsEnabled(ctx.ready); refreshVoiceControls();
     status("Asistente disponible","Las órdenes físicas requieren confirmación.");
     void loadDemos(); void loadRdsHistory();
     customerPoll=setInterval(()=>{
@@ -699,20 +702,24 @@ async function startCustomerSession(){
     },250);
   }catch(error){disconnectCustomer();status("No se pudo conectar SOL",error.message);}
 }
+function receiveCustomerEvent(m){
+  if(!voiceAvailable()||m?.id_vehiculo!==VEHICLE_ID)return;
+  if(movementRecord(m))renderMovementHistory();
+  if(m.tipo==="movimiento")void loadRdsHistory();
+  if(m.tipo==="demo_movimiento"&&demoPreview)demoNode("demoCurrent").textContent=m.comando||"—";
+  if(["demo_fin","demo_cancelada","demo_error"].includes(m.tipo)&&demoPreview)finishDemoPreview(m.tipo==="demo_fin"?"DEMO finalizada.":"DEMO detenida.");
+}
 if(customerMode){
   $("vehicleName").textContent="Vehículo asignado";
-  document.querySelector(".intro .eyebrow").textContent="INTERFAZ DE CONTROL / USUARIO";
-  document.querySelector(".privacy-note").textContent="Di «Sol» o «Hola Sol» para activar y «Gracias Sol» para volver a espera. Solo las instrucciones activas se envían a Groq. Las órdenes físicas requieren confirmación.";
+  (nativeRoot||document).querySelector(".intro .eyebrow").textContent="INTERFAZ DE CONTROL / USUARIO";
+  (nativeRoot||document).querySelector(".privacy-note").textContent="Di «Sol» o «Hola Sol» para activar y «Gracias Sol» para volver a espera. Solo las instrucciones activas se envían a Groq. Las órdenes físicas requieren confirmación.";
   $("connectButton").textContent="Conectar SOL";
   $("detailText").textContent="Se utiliza la sesión de CONTROL y el vehículo seleccionado.";
-  document.querySelector(".monitor-panel .catalog-label").textContent="Vehículo asignado";
+  (nativeRoot||document).querySelector(".monitor-panel .catalog-label").textContent="Vehículo asignado";
   const label=$("demoTitle").parentElement.parentElement.querySelector(".catalog-label");if(label)label.textContent="DEMOS asignadas";
-  window.addEventListener("message",event=>{
-    if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="control-sol-event"||!voiceAvailable())return;
-    const m=event.data.message;if(m?.id_vehiculo!==VEHICLE_ID)return;
-    if(movementRecord(m))renderMovementHistory();
-    if(m.tipo==="movimiento")void loadRdsHistory();
-    if(["demo_fin","demo_cancelada","demo_error"].includes(m.tipo)&&demoPreview)finishDemoPreview(m.tipo==="demo_fin"?"DEMO finalizada.":"DEMO detenida.");
+  if(!nativeRoot) window.addEventListener("message",event=>{
+    if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="control-sol-event")return;
+    receiveCustomerEvent(event.data.message);
   });
 }
 async function startSession() {
@@ -1010,3 +1017,4 @@ window.addEventListener("pagehide", () => {
   if (token) void releaseToken(token);
   if (socket?.readyState === WebSocket.OPEN) socket.close();
 });
+if(nativeRoot) window.__SOL_NATIVE_API__=Object.freeze({connect:startCustomerSession,disconnect:disconnectCustomer,event:receiveCustomerEvent});

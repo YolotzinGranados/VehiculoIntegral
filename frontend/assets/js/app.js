@@ -36,17 +36,18 @@ const connectivityView = new ConnectivityView();
 const notifications = new NotificationsView();
 const monitorView = new MonitorView({ http, vehicleId });
 
-let solFrame = null;
+let solActive = false, solLoad = null, solGeneration = 0;
 let activeCatalog = [];
 function closeSolPanel() {
-  solFrame?.remove(); solFrame = null; delete window.__CONTROL_SOL__;
+  solActive = false; solGeneration++;
+  window.__SOL_NATIVE_API__?.disconnect();
+  delete window.__CONTROL_SOL__;
 }
-function openSolPanel() {
-  closeSolPanel();
-  const selected = vehicleId, frame = document.createElement('iframe');
-  frame.title = 'SOL — Asistente del vehículo'; frame.allow = 'microphone';
-  frame.src = './voice-assistant/?mode=customer'; solFrame = frame;
-  const allowed = () => solFrame === frame && !$('#view-sol').hidden && vehicleId === selected
+async function openSolPanel() {
+  if (solActive) return;
+  solActive = true;
+  const generation = ++solGeneration, selected = vehicleId;
+  const allowed = () => solActive && generation === solGeneration && !$('#view-sol').hidden && vehicleId === selected
     && !switchingVehicle && Boolean(getAccessToken());
   const check = () => { if (!allowed()) throw new Error('Sesión SOL no disponible.'); };
   window.__CONTROL_SOL__ = Object.freeze({
@@ -68,7 +69,22 @@ function openSolPanel() {
     },
     async cancelDemo() { check(); if (demoController.isActive()) return runDemoRequest(() => demoController.cancel()); }
   });
-  $('#sol-frame-host').append(frame);
+  const host = $('#sol-native-root');
+  if (!host.shadowRoot) {
+    const root = host.attachShadow({mode:'open'});
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = './voice-assistant/assets/styles.css';
+    const native = document.createElement('link');
+    native.rel = 'stylesheet'; native.href = './assets/css/sol-native.css?v=1';
+    root.append(css, native, $('#sol-native-template').content.cloneNode(true));
+  }
+  try {
+    if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-1').catch(error=>{solLoad=null;throw error;});
+    await solLoad;
+    if (allowed()) await window.__SOL_NATIVE_API__.connect();
+  } catch (error) {
+    if (allowed()) host.shadowRoot.getElementById('recordStatus').textContent = 'No se pudo cargar SOL: '+error.message;
+  }
 }
 function bindViews() {
   const tabs = [$('#tab-control'), $('#tab-monitor'), $('#tab-sol')];
@@ -629,7 +645,7 @@ function handleWebSocketMessage(message) {
 
   monitorView.handleEvent(message);
   demoController.handleEvent(message);
-  solFrame?.contentWindow?.postMessage({type:'control-sol-event',message},location.origin);
+  if (solActive) window.__SOL_NATIVE_API__?.event(message);
 
   if (message.tipo === 'estado_inicial') {
     dashboardView.setPhysicalState();

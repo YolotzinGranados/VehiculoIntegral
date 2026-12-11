@@ -36,7 +36,6 @@
     @media (max-width: 420px) { .control-sol-link { flex: 1 1 100%; } }
     .control-navigation .view-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
     .control-navigation .view-tabs button { min-width:0; }
-    #sol-frame-host iframe { display:block; width:100%; height:max(720px,85vh); border:0; border-radius:.65rem; }
     @media(max-width:420px){.control-navigation .view-tabs button{padding-inline:.25rem;font-size:.85rem;}}
   </style>
 </head>
@@ -522,7 +521,60 @@
           </article>
         </div>
       </section>
-      <section id="view-sol" role="tabpanel" aria-labelledby="tab-sol" hidden><div id="sol-frame-host"></div></section>
+      <section id="view-sol" role="tabpanel" aria-labelledby="tab-sol" hidden><div id="sol-native-root"></div><template id="sol-native-template"><section class="intro"><p class="eyebrow">ASISTENTE INTELIGENTE</p><h2>SOL · Control por voz</h2><p class="muted">Vehículo asignado · <strong id="vehicleName">—</strong></p></section>
+<section class="status-card" aria-label="Conexión">
+<div class="connection-copy" role="status" aria-live="polite"><span id="statusDot" class="dot"></span><div><strong id="statusText">Listo para conectar</strong><small id="detailText">La placa no se reservará hasta que pulses Conectar.</small></div></div>
+<div class="actions session-actions"><button id="connectButton" class="primary">Conectar con excavadora</button><button id="disconnectButton" class="secondary" hidden>Desconectar</button></div>
+</section>
+<section class="diagnostics" aria-label="Estado de servicios">
+<div><span>API</span><strong id="apiState">Sin verificar</strong><small id="apiLatency">— ms</small></div>
+<div><span>WSS</span><strong id="wsState">Desconectado</strong><small>Sesión del navegador</small></div>
+<div><span>RDS</span><strong>Sin verificar</strong><small>Sin diagnóstico directo</small></div>
+<div><span>IA</span><strong id="aiState">Sin verificar</strong><small>Última interpretación</small></div>
+</section>
+<div class="workspace row g-3">
+<section class="panel voice-panel col" aria-labelledby="voiceTitle">
+<div class="section-head"><div><p class="eyebrow">01 / INTERACCIÓN</p><h2 id="voiceTitle">Sol · Asistente de voz</h2></div><span class="catalog-label" aria-label="Proveedor de reconocimiento de voz">Groq · Whisper</span></div>
+<div class="voice-stage"><div class="mic-rings"><button id="recordButton" class="mic-button" disabled aria-label="Habilitar Sol"> <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span id="recordLabel">Habilitar Sol</span></button></div>
+<canvas id="waveform" width="560" height="76" aria-hidden="true"></canvas><p id="recordStatus" class="muted" aria-live="polite">Micrófono sin activar · Habilita Sol</p><p id="solState" class="catalog-label" role="status">Micrófono apagado</p></div>
+<p class="privacy-note">Di «Sol» o «Hola Sol» para activar y «Gracias Sol» para volver a espera. El reconocimiento de activación usa Vosk local (primera descarga del modelo de unos 39 MB); solo las instrucciones activas se envían a Groq (máximo 8 s / 2 MB). La prueba WSS se envía automáticamente al reconocer una orden válida; el movimiento físico siempre requiere confirmación.</p>
+<details class="voice-diagnostic" id="voiceDiagnostic"><summary><strong>Diagnóstico de voz local</strong></summary>
+<p class="muted">Solo diagnóstico del navegador. No envía audio adicional ni guarda transcripciones.</p>
+<dl class="voice-diag-grid"><dt>Motor local</dt><dd id="diagEngine">Sin iniciar</dd><dt>Idioma</dt><dd>Español · Vosk</dd><dt>Paquete</dt><dd id="diagPackage">Sin verificar</dd><dt>Audio / sonido</dt><dd id="diagAudio">Sin detectar</dd><dt>Voz</dt><dd id="diagSpeech">Sin detectar</dd><dt>Nivel relativo</dt><dd id="diagLevel">—</dd><dt>Activación esperada</dt><dd>Sol / Hola Sol</dd><dt>Resultado</dt><dd id="diagMatch">—</dd><dt>Reinicios automáticos</dt><dd id="diagRestarts">0</dd><dt>Solicitudes de voz a API</dt><dd id="diagGroq">0</dd><dt>Último evento</dt><dd id="diagEvent">—</dd></dl>
+<label class="diag-consent"><input type="checkbox" id="diagConsent"> Mostrar temporalmente la frase reconocida localmente (incluye modo espera)</label>
+<dl class="voice-diag-grid"><dt>Última frase local</dt><dd id="diagTranscript">—</dd><dt>Confianza</dt><dd id="diagConfidence">—</dd></dl>
+<button type="button" class="secondary" id="diagClear">Borrar frase local</button>
+<p class="muted">El contador indica solicitudes iniciadas desde esta página, no llamadas confirmadas por Groq.</p>
+</details>
+<div class="transcription"><p class="eyebrow">TRANSCRIPCIÓN</p><p id="heardText" class="muted" aria-live="polite">Aquí aparecerá tu instrucción.</p></div>
+<div id="proposalEmpty" class="proposal-empty"><strong>Propuesta de comando</strong><p class="muted">Esperando una instrucción válida.</p></div>
+<div id="proposal" class="proposal" hidden><p class="eyebrow">PROPUESTA · SIN EJECUTAR</p><p>Escuché: <span id="transcript"></span></p><strong id="proposalCommand" class="command-name"></strong><p>Código: <code id="proposalCode"></code></p><details><summary>Ver JSON de la propuesta</summary><pre id="proposalJson"></pre></details><p id="toggleWarning" hidden role="alert" style="color:var(--warning);border:1px solid var(--warning);border-radius:12px;padding:12px">Esta orden alterna una función. Su estado actual es desconocido. Confirma solo si deseas cambiarlo.</p><div class="actions"><button id="confirmButton" class="primary" hidden disabled>Confirmar y ejecutar</button><button id="rejectButton" class="secondary">Descartar</button></div></div>
+</section>
+<section class="panel monitor-panel col" aria-labelledby="monitorTitle">
+<div class="section-head"><div><p class="eyebrow industrial">02 / MONITORIZACIÓN</p><h2 id="monitorTitle">Monitoreo en tiempo real</h2></div><span class="catalog-label">Vehículo 1</span></div>
+<p class="monitor-connection"><span id="monitorWsState" role="status">WSS desconectado</span></p>
+<section class="latest-movement" aria-labelledby="latestTitle"><p class="eyebrow" id="latestTitle">ÚLTIMO COMANDO RECIBIDO</p>
+<div class="latest-heading"><span id="latestSymbol" class="latest-symbol" aria-hidden="true">—</span><div class="latest-copy"><h3 id="latestCommand" aria-live="polite">Sin movimientos</h3><p id="latestMeta" class="muted">Esperando un evento WSS.</p><p id="latestKind" class="event-kind" hidden></p></div></div>
+<div class="latest-dates"><div><small>Fecha</small><strong id="latestDate">—</strong></div><div><small>Hora</small><strong id="latestTime">—</strong></div></div>
+</section>
+<div class="history-heading"><div><p class="eyebrow industrial">EVENTOS WSS DE LA SESIÓN</p><h3 id="historyTitle">Últimos 10 eventos</h3></div><span id="historyCount" class="catalog-label" aria-live="polite">0 / 10</span></div>
+<div class="history-scroll" tabindex="0" role="region" aria-labelledby="historyTitle"><table class="history-table"><thead><tr><th scope="col">#</th><th scope="col">Movimiento</th><th scope="col">Cód.</th><th scope="col">Fecha / hora</th></tr></thead><tbody id="movementHistory"><tr><td colspan="4" class="history-empty">Sin eventos de movimiento en esta sesión.</td></tr></tbody></table></div>
+<p class="monitor-note muted">Eventos WSS temporales. No equivalen a registros persistentes ni confirman movimientos físicos. Las horas se muestran en la zona local del navegador.</p>
+<div class="history-heading"><div><p class="eyebrow industrial">HISTORIAL PERSISTENTE</p><h3 id="rdsHistoryTitle">Últimos 10 registros · RDS</h3></div><span id="rdsCount" class="catalog-label">— / 10</span></div>
+<p id="rdsHistoryStatus" class="muted" role="status">Conecta para consultar RDS.</p>
+<button id="refreshHistory" class="secondary" type="button" disabled>Actualizar historial</button>
+<div class="history-scroll" tabindex="0" role="region" aria-labelledby="rdsHistoryTitle"><table class="history-table"><thead><tr><th scope="col">Movimiento</th><th scope="col">Cód.</th><th scope="col">Origen</th><th scope="col">Fecha / hora</th></tr></thead><tbody id="rdsHistory"></tbody></table></div>
+<p class="monitor-note muted">Registros individuales guardados en RDS; no incluye simulaciones ni DEMOS. La fecha sin zona horaria se muestra tal como la entrega la base de datos. Un registro no confirma ejecución física.</p>
+<div class="stop-zone"><button id="stopButton" class="stop-button" disabled><span aria-hidden="true">■</span><span>DETENER<small>Orden directa · Sin IA</small></span></button><p class="muted">No sustituye un paro físico de emergencia.</p></div>
+</section>
+</div>
+<section class="panel" aria-labelledby="demoTitle" style="margin-top:16px">
+<div class="section-head"><div><p class="eyebrow industrial">03 / DEMOSTRACIONES</p><h2 id="demoTitle">DEMOS disponibles</h2></div><span class="catalog-label">Solo simulación</span></div>
+<p class="muted">Di «Demo tres», «Ejecuta la excavación básica» o selecciona una DEMO. Los números corresponden al ID. La ejecución física requiere confirmación.</p>
+<div id="demoList" class="actions" style="flex-wrap:wrap">Conecta para consultar el catálogo.</div>
+<div class="latest-movement" style="margin-top:12px"><p id="demoStatus" role="status">Esperando instrucción.</p><p>Progreso de emisión: <strong id="demoProgress">0 / —</strong></p><p>Movimiento: <strong id="demoCurrent">—</strong></p><button id="demoCancel" class="secondary" disabled>Cancelar DEMO</button></div></section>
+<details class="panel activity"><summary><strong>Consola de actividad</strong><small>HTTP / WSS / IA</small></summary><ol id="activityLog" aria-live="polite" aria-label="Eventos recientes"></ol></details>
+</template></section>
     </main>
 
     <footer class="app-footer">
@@ -545,5 +597,5 @@
     </footer>
   </div>
 
-<script type="module" src="./assets/js/auth-bootstrap.js"></script></body>
+<script defer src="./voice-assistant/assets/vosk/vosk.js"></script><script type="module" src="./assets/js/auth-bootstrap.js"></script></body>
 </html>

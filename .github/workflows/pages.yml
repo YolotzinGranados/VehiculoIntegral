@@ -31,6 +31,15 @@ jobs:
           if [ ! -f _site/favicon.svg ] && [ -f favicon.svg ]; then
             cp favicon.svg _site/favicon.svg
           fi
+      - name: Prepare Vosk voice resources
+        run: bash frontend/voice-assistant/scripts/prepare-vosk.sh _site/voice-assistant/assets/vosk
+      - name: Check frontend
+        working-directory: frontend
+        run: |
+          npm run check
+          npm test
+          node --check voice-assistant/assets/app.js
+          node --test voice-assistant/tests/*.test.cjs
       - name: Upload frontend
         uses: actions/upload-pages-artifact@v3
         with:
