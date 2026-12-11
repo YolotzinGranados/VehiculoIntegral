@@ -54,3 +54,41 @@ def test_disabled_and_duplicate():
     assert not voice._semantic_candidates("Quiero que avances",CAT+CAT)
 def test_truncated_response():
     assert voice._semantic_command(client_for('{"comando":"AVANZAR"}',"length"),"Quiero que avances",CAT,"test") is None
+
+
+@pytest.mark.parametrize("phrase,name", [
+    ("Girar pala a la derecha", "PALA_DERECHA"),
+    ("Girar pala a la izquierda", "PALA_IZQUIERDA"),
+    ("Mueve la pala hacia la derecha", "PALA_DERECHA"),
+    ("Mueve la pala hacia la izquierda", "PALA_IZQUIERDA"),
+    ("Pala derecha", "PALA_DERECHA"),
+    ("Pala izquierda", "PALA_IZQUIERDA"),
+])
+def test_bucket_aliases(phrase, name):
+    assert voice._groq_alias(phrase, CAT) == name
+
+@pytest.mark.parametrize("phrase,name", [
+    ("Necesito que gires la pala hacia la derecha", "PALA_DERECHA"),
+    ("Quiero que muevas el cucharón hacia la izquierda", "PALA_IZQUIERDA"),
+    ("Girar pala a la derecha", "PALA_DERECHA"),
+    ("Girar pala a la izquierda", "PALA_IZQUIERDA"),
+    ("Gira a la derecha", "GIRAR_DERECHA"),
+])
+def test_bucket_semantic_separation(phrase, name):
+    assert voice._semantic_candidates(phrase, CAT) == [name]
+
+@pytest.mark.parametrize("phrase", [
+    "No gires la pala a la derecha",
+    "Gira la pala a la derecha e izquierda",
+    "Gira la pala a la izquierda y avanza",
+    "Gira el brazo hacia la izquierda",
+    "Gira la pala de la excavadora a la derecha",
+])
+def test_bucket_ambiguous_or_negative(phrase):
+    assert voice._groq_alias(phrase, CAT) is None
+    assert voice._semantic_candidates(phrase, CAT) == []
+
+def test_unassigned_bucket_never_becomes_chassis_turn():
+    catalog = [c for c in CAT if c["nombre"] != "PALA_DERECHA"]
+    assert voice._groq_alias("Girar pala a la derecha", catalog) is None
+    assert voice._semantic_candidates("Girar pala a la derecha", catalog) == []

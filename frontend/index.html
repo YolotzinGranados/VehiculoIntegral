@@ -529,7 +529,7 @@
 <section class="diagnostics" aria-label="Estado de servicios">
 <div><span>API</span><strong id="apiState">Sin verificar</strong><small id="apiLatency">— ms</small></div>
 <div><span>WSS</span><strong id="wsState">Desconectado</strong><small>Sesión del navegador</small></div>
-<div><span>RDS</span><strong>Sin verificar</strong><small>Sin diagnóstico directo</small></div>
+<div><span>RDS</span><strong id="rdsState">Sin verificar</strong><small id="rdsDetail">Esperando consulta del historial</small></div>
 <div><span>IA</span><strong id="aiState">Sin verificar</strong><small>Última interpretación</small></div>
 </section>
 <div class="workspace row g-3">
@@ -557,9 +557,6 @@
 <div class="latest-heading"><span id="latestSymbol" class="latest-symbol" aria-hidden="true">—</span><div class="latest-copy"><h3 id="latestCommand" aria-live="polite">Sin movimientos</h3><p id="latestMeta" class="muted">Esperando un evento WSS.</p><p id="latestKind" class="event-kind" hidden></p></div></div>
 <div class="latest-dates"><div><small>Fecha</small><strong id="latestDate">—</strong></div><div><small>Hora</small><strong id="latestTime">—</strong></div></div>
 </section>
-<div class="history-heading"><div><p class="eyebrow industrial">EVENTOS WSS DE LA SESIÓN</p><h3 id="historyTitle">Últimos 10 eventos</h3></div><span id="historyCount" class="catalog-label" aria-live="polite">0 / 10</span></div>
-<div class="history-scroll" tabindex="0" role="region" aria-labelledby="historyTitle"><table class="history-table"><thead><tr><th scope="col">#</th><th scope="col">Movimiento</th><th scope="col">Cód.</th><th scope="col">Fecha / hora</th></tr></thead><tbody id="movementHistory"><tr><td colspan="4" class="history-empty">Sin eventos de movimiento en esta sesión.</td></tr></tbody></table></div>
-<p class="monitor-note muted">Eventos WSS temporales. No equivalen a registros persistentes ni confirman movimientos físicos. Las horas se muestran en la zona local del navegador.</p>
 <div class="history-heading"><div><p class="eyebrow industrial">HISTORIAL PERSISTENTE</p><h3 id="rdsHistoryTitle">Últimos 10 registros · RDS</h3></div><span id="rdsCount" class="catalog-label">— / 10</span></div>
 <p id="rdsHistoryStatus" class="muted" role="status">Conecta para consultar RDS.</p>
 <button id="refreshHistory" class="secondary" type="button" disabled>Actualizar historial</button>

@@ -340,7 +340,13 @@ async function enableSol() {
   finally{requestingMic=false;refreshVoiceControls();}
 }
 let historyRequest=0, historyAbort=null;
+function setRdsState(text, detail, state = "") {
+  if (!nativeRoot) return;
+  serviceState("rdsState", text, state);
+  $("rdsDetail").textContent = detail;
+}
 function clearRdsHistory() {
+  setRdsState("Sin verificar", "Esperando consulta del historial");
   historyRequest++; historyAbort?.abort(); historyAbort=null;
   $("rdsHistory").replaceChildren();
   $("rdsCount").textContent="— / 10";
@@ -384,14 +390,19 @@ async function loadRdsHistory() {
   historyAbort?.abort();const abort=new AbortController();historyAbort=abort;
   $("refreshHistory").disabled=true;
   $("rdsHistoryStatus").textContent="Consultando Amazon RDS…";
+  setRdsState("Verificando…", "Consultando historial");
   const current=()=>serial===historyRequest&&token===expected&&voiceAvailable()&&!abort.signal.aborted;
   try {
     const data=await api(customerMode ? customerPath("/historial") : "/invitado/vehiculos/"+VEHICLE_ID+"/historial",{signal:abort.signal});
     if(!current())return;
     renderRdsHistory(persistedRows(data));
+    setRdsState("Conectado", "Consulta exitosa · "+new Date().toLocaleTimeString("es-MX"), "ok");
     $("rdsHistoryStatus").textContent="Fuente: Amazon RDS · Actualizado "+new Date().toLocaleTimeString("es-MX");
   }catch{
-    if(current())$("rdsHistoryStatus").textContent="No se pudo actualizar RDS. Los registros visibles, si existen, pueden estar desactualizados.";
+    if(current()) {
+      setRdsState("Sin verificar", "Error al consultar historial", "error");
+      $("rdsHistoryStatus").textContent="No se pudo actualizar RDS. Los registros visibles, si existen, pueden estar desactualizados.";
+    }
   }finally{
     if(current()){$("refreshHistory").disabled=false;historyAbort=null;}
   }
@@ -427,7 +438,7 @@ function movementDate(value) {
 }
 function renderMovementHistory() {
   const latest = movementHistory[0];
-  $("historyCount").textContent = movementHistory.length + " / 10";
+  if (!nativeRoot) $("historyCount").textContent = movementHistory.length + " / 10";
   $("latestSymbol").textContent = latest ? commandSymbol(latest.command) : "—";
   $("latestCommand").textContent = latest ? latest.command.replaceAll("_"," ") : "Sin movimientos";
   $("latestMeta").textContent = latest ? "Código " + latest.code + " · ID " + latest.commandId + " · " + latest.origin : "Esperando un evento WSS.";
@@ -438,6 +449,7 @@ function renderMovementHistory() {
   $("latestDate").textContent = stamp.day;
   $("latestTime").textContent = stamp.time;
   const body = $("movementHistory");
+  if (!body) return;
   body.replaceChildren();
   if (!latest) {
     const row = document.createElement("tr"), cell = document.createElement("td");
