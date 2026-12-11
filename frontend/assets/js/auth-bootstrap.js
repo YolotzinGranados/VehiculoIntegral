@@ -1231,6 +1231,7 @@ async function loadAssignments() {
       vehicle.activo && !vehicle.asignado && !vehicle.es_exhibicion
     );
 
+    if (!target.isConnected || !formHost.isConnected) return;
     formHost.innerHTML = `
       <section class="admin-form admin-form-wide">
         <div><p class="admin-eyebrow">ASIGNACIÓN DE UNIDADES</p><h3>Asignar vehículo a cliente</h3>
@@ -1251,6 +1252,16 @@ async function loadAssignments() {
       </section>
 
       <section class="admin-form admin-form-wide" style="margin-top:22px">
+        <h3>Disponibilidad del inventario</h3>
+        <p class="admin-muted">Todas las unidades registradas y el motivo por el que pueden o no asignarse.</p>
+        <div class="admin-table-wrap"><table class="admin-table">
+          <thead><tr><th>Vehículo</th><th>Disponibilidad</th><th>Acción</th></tr></thead>
+          <tbody>${inventory.map(v => `<tr><td>${escapeHTML(v.nombre)} · #${Number(v.id_vehiculo)}</td>
+            <td>${v.asignado ? 'Asignado a '+escapeHTML(v.cliente || 'cliente') : !v.activo ? 'Inactivo' : v.es_exhibicion ? 'En exhibición' : 'Disponible'}</td>
+            <td>${!v.asignado && v.es_exhibicion ? `<button class="admin-secondary" type="button" data-release-exhibition="${Number(v.id_vehiculo)}">Quitar exhibición</button>` : '—'}</td></tr>`).join('') || '<tr><td colspan="3">No hay vehículos registrados.</td></tr>'}</tbody>
+        </table></div><p id="assignment-inventory-feedback" role="status" aria-live="polite"></p>
+      </section>
+      <section class="admin-form admin-form-wide" style="margin-top:22px">
         <div><p class="admin-eyebrow">PERMISOS DE DEMOSTRACIÓN</p><h3>Asignar varias DEMOs a un cliente</h3>
           <p class="admin-muted">Selecciona un cliente, uno de sus vehículos y marca todas las DEMOs a las que tendrá acceso.</p></div>
         <form id="demo-assignment-form">
@@ -1269,6 +1280,20 @@ async function loadAssignments() {
         </form>
       </section>`;
 
+    formHost.querySelectorAll('[data-release-exhibition]').forEach(button => {
+      button.addEventListener('click', async () => {
+        if (!confirm('¿Quitar este vehículo de exhibición para permitir su asignación?')) return;
+        button.disabled = true;
+        const feedback = formHost.querySelector('#assignment-inventory-feedback');
+        try {
+          await apiFetch('/admin/vehiculos/' + Number(button.dataset.releaseExhibition) + '/exhibicion', {method:'POST', body:{es_exhibicion:false}});
+          await loadAssignments();
+        } catch (error) {
+          feedback.textContent = error.message;
+          button.disabled = false;
+        }
+      });
+    });
     document.getElementById('assignment-form')?.addEventListener('submit', async event => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -1360,12 +1385,14 @@ async function loadAssignments() {
       }
     });
 
-    if (!activeAssignments.length) {
+    if (!assignments.length) {
       target.innerHTML = '<p>No hay vehículos asignados a clientes. Primero asigna un vehículo para después seleccionar sus DEMOs.</p>';
       return;
     }
 
     target.innerHTML = `
+      <h3>Historial de asignaciones</h3>
+      <p class="admin-muted">${activeAssignments.length} asignación(es) activa(s). Solo las activas pueden revocarse.</p>
       <div class="admin-table-wrap">
         <table class="admin-table">
           <thead><tr><th>ID</th><th>Cliente</th><th>Correo</th><th>Vehículo</th><th>Fecha</th><th>Estado</th><th>Acción</th></tr></thead>
