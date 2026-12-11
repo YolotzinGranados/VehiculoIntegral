@@ -1,4 +1,4 @@
-import { configureSensorial, closeSensorial, sensorialEngaged, sensorialEvent } from './sensorial/panel.js';
+import { configureSensorial, closeSensorial, sensorialEngaged, sensorialEvent } from './sensorial/panel.js?v=8';
 import { closeCvPanel, configureCv, cvEngaged, cvEvent, cvCommandState } from './cv/panel.js';
 import { ALIASES as CV_ALIASES } from './cv/config.js';
 import { MonitorView } from './ui/monitor-view.js';
