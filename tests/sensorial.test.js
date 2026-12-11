@@ -12,3 +12,8 @@ test('seis direcciones invertidas',()=>{const n={alpha:0,beta:0,gamma:0,screen:0
 test('vertical y agitación lateral son excluyentes',()=>{for(const sign of [1,-1]){let s={};for(const [time,z] of [[0,7*sign],[150,-7*sign],[225,0],[425,0]])s=shakeStep(s,{x:0,y:0,vertical:z},time,config);assert.equal(s.intent,sign===1?'ELEVAR':'BAJAR');}let s={};for(const [time,x] of [[0,9],[150,-9],[300,9]])s=shakeStep(s,{x,y:0,vertical:0},time,config);assert.equal(s.intent,'LUZ');});
 
 test('movimiento vertical moderado y frenado sostenido',()=>{let s={};for(const [time,z] of [[0,3],[90,-3],[120,-3],[180,0],[300,0]])s=shakeStep(s,{x:0,y:0,vertical:z},time,config);assert.equal(s.intent,'ELEVAR');});
+
+import {modeIntent} from '../frontend/assets/js/sensorial/mode.js';
+test('cuatro inclinaciones conservadas y reasignadas solo en modo pala',()=>{const n={alpha:0,beta:0,gamma:0,screen:0};for(const [axis,value,base,pala] of [['beta',-25,'AVANCE','ELEVAR'],['beta',25,'RETROCESO','BAJAR'],['gamma',-25,'DERECHA','CABINA_DER'],['gamma',25,'IZQUIERDA','CABINA_IZQ']]){let s=orientationStep(null,n,n,0,{...config,tiltOnly:true});for(let ms=25;ms<=600;ms+=25)s=orientationStep(s,{...n,[axis]:value},n,ms,{...config,tiltOnly:true});assert.equal(modeIntent(s.intent,'orugas'),base);assert.equal(modeIntent(s.intent,'pala'),pala);}});
+test('no se interpreta rotación como movimiento de pala',()=>{assert.equal(modeIntent('CABINA_DER','pala'),null);});
+test('modo luces no emite movimiento vertical',()=>{let s={};for(const [time,z] of [[0,7],[150,-7],[300,0],[500,0]])s=shakeStep(s,{x:0,y:0,vertical:z},time,{...config,lightsOnly:true});assert.equal(s.intent??null,null);});

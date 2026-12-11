@@ -1,4 +1,5 @@
 import {config,resolveCommand,labels} from './config.js';
+import {modeIntent} from './mode.js';
 import {SensorManager,fresh,sampleIsFresh} from './sensor-manager.js';
 import {orientationStep,relative} from './orientation-engine.js';
 import {shakeStep} from './shake-engine.js';
@@ -10,7 +11,9 @@ let bridge,controller,neutral,orientation,shake={},lastPose,lastMotion,started=f
 const visible=()=>!document.getElementById('view-sensorial').hidden;
 const ctx=()=>bridge.context();
 const lookup=intent=>resolveCommand(ctx().catalog,intent);
-let catalogKey='',lastPulse=null;
+let catalogKey='',lastPulse=null,mode='orugas';
+function selectMode(next){if(!['orugas','pala'].includes(next)||next===mode)return;const wasRemote=controller.remote;controller.stop('Cambio de modo',wasRemote);controller.held=false;pointer=null;controller.remote=false;el('remote').checked=false;mode=next;shake={};lastPulse=null;manual=undefined;orientation=lastPose=undefined;neutral=undefined;set('calibration','Cambio de modo · calibra en neutral');set('operation','DETENER · Cambio de modo; vuelve a calibrar');for(const b of el('mode').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));set('mode-hint',mode==='pala'?'Atrás: subir · enfrente: bajar · izquierda: pala derecha · derecha: pala izquierda':'Atrás: avanzar · enfrente: retroceder · izquierda: derecha · derecha: izquierda');}
+
 function renderCatalog(catalog){const key=JSON.stringify(catalog);if(key===catalogKey)return;catalogKey=key;el('catalog').replaceChildren(...Object.entries(labels).map(([intent,label])=>{const item=document.createElement('li'),command=resolveCommand(catalog,intent);item.textContent=label+' · '+(command?command.nombre+' / '+command.codigo:'No disponible o ambiguo');item.dataset.available=String(Boolean(command));return item;}));}
 function reset(){controller.release();neutral=orientation=lastPose=lastMotion=manual=undefined;shake={};lastPulse=null;set('calibration','Sin calibrar');}
 function release(){const held=controller.held||pointer!==null;pointer=null;controller.release();if(held){set('operation','DETENER · Habilitación liberada');}}
@@ -31,16 +34,16 @@ if(rotated){controller.stop('Pantalla girada');neutral=orientation=lastPose=unde
 if(!poseValid){orientation=lastPose=undefined;set('gesture','Sin orientación');set('relative','—');}
 else if(neutral){
   const delta=relative(pose,neutral);set('relative',Object.entries(delta).map(([k,v])=>k+' '+v.toFixed(1)+'°').join(' · '));
-  if(lastPose!==pose.time){orientation=orientationStep(orientation,pose,neutral,pose.time,config);lastPose=pose.time;}
+  if(lastPose!==pose.time){orientation=orientationStep(orientation,pose,neutral,pose.time,{...config,tiltOnly:true});lastPose=pose.time;}
   let pulseIntent;
-  if(valid&&lastMotion!==motion.time){const prior=shake.phase;shake=shakeStep(shake,motion,motion.time,config);lastMotion=motion.time;pulseIntent=shake.intent;if(pulseIntent==='LUZ'&&lookup('APAGAR_LUCES'))pulseIntent='APAGAR_LUCES';if(controller.active&&!controller.active.until&&!prior&&shake.phase)controller.stop('Sacudida durante desplazamiento');}
+  if(valid&&lastMotion!==motion.time){const prior=shake.phase;shake=shakeStep(shake,motion,motion.time,{...config,lightsOnly:true});lastMotion=motion.time;pulseIntent=shake.intent;if(pulseIntent==='LUZ'&&lookup('APAGAR_LUCES'))pulseIntent='APAGAR_LUCES';if(controller.active&&!controller.active.until&&!prior&&shake.phase)controller.stop('Sacudida durante desplazamiento');}
   const pulseNeutral=orientation.neutral && Math.abs(delta.beta)<config.tracks && Math.abs(delta.gamma)<config.tracks;
   if(pulseIntent&&pulseNeutral)lastPulse={intent:pulseIntent,until:t+1800};
   set('diagnostic', 'α relativo '+delta.alpha.toFixed(1)+'° · vertical '+(motionValid?motion.vertical.toFixed(2):'—')+' · '+(shake.phase||'reposo')+' · '+(motionValid?(motion.estimated?'gravedad estimada':'aceleración directa'):'sin aceleración'));
   if(pulseIntent&&!pulseNeutral)controller.stop('Sacudida fuera de neutral');
-  const intent=manual||(pulseNeutral?pulseIntent:null)||(!shake.phase&&!pulseIntent?orientation.intent:null);
+  const intent=manual||(pulseNeutral?pulseIntent:null)||(!shake.phase&&!pulseIntent?modeIntent(orientation.intent,mode):null);
   const shown=intent||(orientation.neutral&&lastPulse?.until>t?lastPulse.intent:null);
-  set('gesture',shown?(labels[shown]||shown):orientation.conflict?'Conflicto de ejes':orientation.neutral?'Neutral':orientation.candidate?'Estabilizando · '+labels[orientation.candidate]:'Inclinación en transición');
+  set('gesture',shown?(labels[shown]||shown):orientation.conflict?'Conflicto de ejes':orientation.neutral?'Neutral':orientation.candidate?'Estabilizando · '+labels[modeIntent(orientation.candidate,mode)]:'Inclinación en transición');
   if(valid&&(controller.active?.until||!shake.phase||orientation.conflict))controller.tick(intent,{pulse:Boolean(manual||pulseIntent),neutral:!manual&&!pulseIntent&&orientation.neutral,conflict:orientation.conflict});
   manual=undefined;
 }else{set('relative','—');set('diagnostic','Calibra para ver las fases');set('gesture','Calibración pendiente');}
@@ -50,8 +53,9 @@ export function configureSensorial(api){bridge=api;controller=new CommandControl
 el('start').onclick=async()=>{closeSensorial();try{started=await sensors.start();if(visible()&&started)set('status','Esperando muestras');else sensors.stop();}catch(e){set('status',e.message);}};
 el('off').onclick=closeSensorial;
 el('sim').onchange=()=>{const on=el('sim').checked;closeSensorial();sim=el('sim').checked=on;};
-for(const [id,sign] of [['up',1],['down',-1],['shake',0]])el(id).onclick=()=>{if(sim)shakeAt={t:now(),sign}};
-el('calibrate').onclick=()=>{const t=now(),[p,m]=samples(t);if(!fresh(p,m,t,config.stale)||Math.abs(p.beta)>35||Math.abs(p.gamma)>35||Math.abs(m.vertical)>1.5){set('calibration','Mantén el teléfono quieto, cerca de horizontal, con datos válidos');return;}reset();neutral=p;orientation=orientationStep(null,p,p,p.time,config);set('calibration','Neutral calibrado');};
+el('mode').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)selectMode(b.dataset.mode);};
+for(const [id,sign] of [['shake',0]])el(id).onclick=()=>{if(sim)shakeAt={t:now(),sign}};
+el('calibrate').onclick=()=>{const t=now(),[p,m]=samples(t);if(!fresh(p,m,t,config.stale)||Math.abs(p.beta)>35||Math.abs(p.gamma)>35||Math.abs(m.vertical)>1.5){set('calibration','Mantén el teléfono quieto, cerca de horizontal, con datos válidos');return;}reset();neutral=p;orientation=orientationStep(null,p,p,p.time,{...config,tiltOnly:true});set('calibration','Neutral calibrado');};
 el('remote').onchange=()=>{release();const requested=el('remote').checked;controller.remote=el('remote').checked=requested&&controller.canMove()&&!sim&&Boolean(lookup('STOP'));if(requested&&!controller.remote)set('result','Activa sensores, conecta el vehículo y verifica DETENER antes de habilitar.');};
 el('power').onclick=async()=>{try{await bridge.power()}catch(e){set('result',e.message)}};
 el('refresh').onclick=()=>bridge.refresh();

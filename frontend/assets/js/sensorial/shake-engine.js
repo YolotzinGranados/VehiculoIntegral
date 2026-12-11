@@ -12,7 +12,7 @@ export function shakeStep(state,motion,now,settings){
  const finish=intent=>({lockUntil:now+settings.lock,intent});
  if(!state.phase){
    if(side)return {phase:'side',axis,sign:Math.sign(lateral),count:1,started:now,last:now};
-   if(up)return {phase:'vertical',sign:Math.sign(vertical),started:now};
+   if(up&&!settings.lightsOnly)return {phase:'vertical',sign:Math.sign(vertical),started:now};
    return {};
  }
  if(state.phase==='side'){
