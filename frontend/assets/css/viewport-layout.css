@@ -200,3 +200,15 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.app-shell *::-webkit-scrollbar,
  #view-monitor .history-table th,#view-monitor .history-table td{padding-block:3px}
  #view-monitor .latest-symbol{width:38px;height:38px;font-size:1.35rem}
 }
+
+/* Align monitoring titles, subtitles and refresh action at the top. */
+#main-content>#view-monitor:not([hidden])>.section-heading{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 9px;margin:0;position:sticky;top:0;z-index:2}
+#view-monitor>.section-heading>div:first-child{min-width:0;display:grid;gap:2px}
+#view-monitor>.section-heading .eyebrow,#view-monitor .history-card .panel-heading .eyebrow{margin:0;font-size:.64rem;line-height:1.15;letter-spacing:.08em}
+#view-monitor>.section-heading h2{margin:0;font-size:clamp(1rem,1.5vw,1.3rem);line-height:1.15}
+#view-monitor .history-card .panel-heading{justify-content:space-between;align-items:center}
+#view-monitor .history-card .panel-heading>div{min-width:0;display:grid;gap:3px}
+#view-monitor .history-card .panel-heading h3{margin:0;font-size:clamp(.85rem,1.2vw,1rem)}
+#view-monitor .latest-card>.eyebrow{margin:0;letter-spacing:.08em;line-height:1.2}
+#view-monitor .history-card .panel-description{margin:3px 0 5px}
+#view-monitor .history-table th,#view-monitor .history-table td{padding-block:3px}

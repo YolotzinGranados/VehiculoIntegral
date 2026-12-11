@@ -37,3 +37,22 @@
 .monitor-panel .stop-zone .stop-button{min-height:40px;padding:5px 9px}
 .monitor-panel .stop-zone .muted{font-size:.63rem;margin:4px 0 0}
 @media(max-width:800px){.workspace.row{grid-template-columns:minmax(0,1fr);gap:7px}}
+
+/* Hidden status telemetry remains mounted and receives all service updates. */
+:host .status-card,:host .diagnostics{display:none!important}
+:host .intro{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 10px;margin:0 0 7px;padding:7px 10px;border:1px solid var(--vi-border,var(--border));border-top:3px solid var(--accent);border-radius:10px;background:var(--vi-panel,var(--surface))}
+:host .intro .eyebrow{flex:0 0 100%;font-size:.62rem;letter-spacing:.08em;margin:0}
+:host .intro h2{font-size:clamp(1.05rem,1.55vw,1.3rem);line-height:1.15;margin:0}
+:host .intro .muted{font-size:.7rem;margin:0;overflow-wrap:anywhere}
+:host .section-head{align-items:center;gap:4px 8px;margin-bottom:5px}
+:host .section-head>div{min-width:0}
+:host .section-head .eyebrow{margin:0 0 2px;font-size:.62rem;letter-spacing:.08em;line-height:1.15}
+:host .section-head h2{margin:0;font-size:.95rem;line-height:1.2}
+:host .voice-stage{padding:3px 0;gap:4px}
+:host .mic-rings{width:124px;height:124px}
+:host .mic-button{width:92px;height:92px;min-height:0;padding:7px}
+:host .mic-button svg{width:27px;height:27px}
+:host #waveform{height:34px}
+:host .voice-stage p{margin:0;font-size:.72rem}
+:host #solPowerButton{min-height:36px;padding:5px 10px;font-size:.78rem}
+:host .workspace.row{align-items:start}

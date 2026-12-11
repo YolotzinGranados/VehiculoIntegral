@@ -100,7 +100,7 @@ async function openSolPanel() {
     const css = document.createElement('link');
     css.rel = 'stylesheet'; css.href = './voice-assistant/assets/styles.css';
     const native = document.createElement('link');
-    native.rel = 'stylesheet'; native.href = './assets/css/sol-native.css?v=3';
+    native.rel = 'stylesheet'; native.href = './assets/css/sol-native.css?v=4';
     const theme = document.createElement('link');
     theme.rel = 'stylesheet'; theme.href = './assets/css/integral-theme.css?v=1';
     root.append(css, native, theme, $('#sol-native-template').content.cloneNode(true));
@@ -126,9 +126,9 @@ function bindViews() {
       tab.setAttribute('aria-selected', String(i === index));
       tab.tabIndex = i === index ? 0 : -1;
 
-      document.getElementById(
-        tab.getAttribute('aria-controls')
-      ).hidden = i !== index;
+      const panel = document.getElementById(tab.getAttribute('aria-controls'));
+      panel.hidden = i !== index;
+      if (i === index) panel.scrollTop = 0;
     });
 
     if (index === 1 || index === 3 || index === 4) {
