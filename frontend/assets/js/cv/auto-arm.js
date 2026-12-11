@@ -12,3 +12,11 @@ export class AutoArm {
     this.cancel();return true;
   }
 }
+
+// Missing hands in confirmed idle never authorize a movement. A new sustained
+// neutral is mandatory. Loss during an active/pending command stays latched off.
+export function trackingLossAction({armed,moving,pending}){
+  if(armed&&(moving||pending))return 'safety-stop';
+  if(armed)return 'wait-neutral';
+  return 'reset-neutral';
+}
