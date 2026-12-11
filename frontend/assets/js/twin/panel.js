@@ -58,7 +58,7 @@ async function initialize() {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = .95;
     renderer.domElement.setAttribute('aria-hidden','true');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x101827);
@@ -68,8 +68,8 @@ async function initialize() {
     orbit.enableDamping = false;
     orbit.maxPolarAngle = Math.PI * .49;
     orbit.addEventListener('change',render);
-    scene.add(new THREE.HemisphereLight(0xffffff,0xb0b8c3,2.6));
-    const key = new THREE.DirectionalLight(0xffffff,3.4);
+    scene.add(new THREE.HemisphereLight(0xffffff,0x8995a8,1.5));
+    const key = new THREE.DirectionalLight(0xffffff,2.2);
     key.position.set(.4,.6,.35);
     key.castShadow = true;
     key.shadow.mapSize.set(1024,1024);
@@ -78,10 +78,10 @@ async function initialize() {
     key.shadow.camera.near = .01; key.shadow.camera.far = 3;
     key.shadow.bias = -.0001;
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0xfff4dd,2.2);
+    const fill = new THREE.DirectionalLight(0xfff4dd,.85);
     fill.position.set(.2,.25,-.35);
     scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xdbeafe,1.5);
+    const rim = new THREE.DirectionalLight(0xdbeafe,.65);
     rim.position.set(-.35,.3,.15);
     scene.add(rim);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(.8,.8),new THREE.MeshStandardMaterial({color:0x243244,roughness:.9}));
@@ -112,7 +112,7 @@ function frameModel(model) {
   if (!Number.isFinite(extent) || extent <= 0 || bounds.isEmpty()) throw Error('Geometría vacía o inválida.');
   orbit.target.copy(center);
   const distance = extent * 1.75 / Math.min(1,Math.max(.45,camera.aspect));
-  camera.position.copy(center).add(new THREE.Vector3(1,.7,-1.25).normalize().multiplyScalar(distance));
+  camera.position.copy(center).add(new THREE.Vector3(.65,.65,1.5).normalize().multiplyScalar(distance));
   camera.near = Math.max(extent/1000,.00001);
   camera.far = Math.max(extent*40,4);
   orbit.minDistance = extent*.5;
@@ -176,6 +176,19 @@ async function getHosted() {
   if (size > MAX_BYTES) throw Error('Modelo demasiado grande.');
   return response.arrayBuffer();
 }
+// Consultar el manifiesto publicado antes de solicitar el GLB. Evita 404 si el activo aún no existe.
+async function checkPublished() {
+  try {
+    const response = await fetch(new URL('../../models/manifest.json',import.meta.url),{cache:'no-cache'});
+    if (!response.ok) throw Error('Manifiesto no disponible.');
+    const manifest = await response.json();
+    if (generation || currentModel) return;
+    if (manifest.v6 === true) await load(getHosted(),'Excavadora 970 V6');
+    else tell('Modelo aún no publicado. Selecciona el GLB local una vez; se conserva al cambiar de panel.');
+  } catch {
+    if (!generation && !currentModel) tell('Modelo publicado no disponible. Selecciona el GLB local.');
+  }
+}
 if (stage && viewport && file) {
   const observer = new IntersectionObserver(entries => {
     visible = entries.some(x=>x.isIntersecting);
@@ -183,7 +196,7 @@ if (stage && viewport && file) {
       resize();
       if (!autoAttempted && !currentModel && !generation) {
         autoAttempted = true;
-        void load(getHosted(),'Excavadora 970 V6');
+        void checkPublished();
       }
     }
     else if (frame) {cancelAnimationFrame(frame);frame=0;}
@@ -196,7 +209,15 @@ if (stage && viewport && file) {
     if (selected.size>MAX_BYTES) {tell('El archivo supera 20 MB.');return;}
     void load(selected.arrayBuffer(),selected.name);
   });
-  hosted.addEventListener('click',()=>{autoAttempted=true;void load(getHosted(),'Excavadora 970 V6');});
+  hosted.addEventListener('click',async()=>{
+    autoAttempted=true;
+    try {
+      const response=await fetch(new URL('../../models/manifest.json',import.meta.url),{cache:'no-cache'});
+      const manifest=await response.json();
+      if (!response.ok || manifest.v6 !== true) {tell('Modelo aún no publicado. Se conserva la vista actual.');return;}
+      await load(getHosted(),'Excavadora 970 V6');
+    } catch {tell('No se pudo verificar el modelo publicado. Se conserva la vista actual.');}
+  });
   $('twin-reset').addEventListener('click',()=>{if(currentModel){frameModel(currentModel);render();}});
   function zoom(factor) {
     if(!engine || !currentModel)return;

@@ -20,3 +20,6 @@
 #twin-status,.twin-note{font-size:.82rem;color:var(--text-muted);margin:.75rem 0 0;overflow-wrap:anywhere}
 @media(max-width:760px){.twin-layout{grid-template-columns:minmax(0,1fr)}.twin-stage{height:320px}.twin-stage:fullscreen{height:100%}}
 @media(max-width:420px){.twin-toolbar{gap:.25rem}.twin-toolbar button{padding:.4rem;min-width:44px}}
+
+/* Visor único al final del área compartida de CONTROL, MONITOREO, SOL, CV y SENSORIAL. */
+#digital-twin{width:100%;margin-block:1.25rem;}

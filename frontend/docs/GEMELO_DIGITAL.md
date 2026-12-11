@@ -12,3 +12,6 @@ Pose estática, no representa estado real ni último comando. No se habilitan mo
 
 ## Revisión 2
 Carga automática una sola vez al entrar el visor en pantalla. Si falta el activo publicado, conserva la opción de archivo local. Encuadre más cercano, luces de relleno y material no metálico para GLB V6 con colores por vértice. El archivo binario debe subirse a la ruta indicada arriba; no está incluido todavía. Sin control físico.
+
+## Revisión 3
+El panel se ubica fuera de los cinco tabpanel, dentro de main. Conserva una sola escena, modelo y cámara. El manifiesto models/manifest.json indica si el V6 está publicado; cambiar v6 a true únicamente al subir el binario a la ruta indicada. El archivo local permanece en memoria al navegar entre pestañas, no al recargar la página. Ajuste de iluminación y vista lateral. Sin cambios en control físico.
