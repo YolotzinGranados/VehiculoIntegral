@@ -7,8 +7,6 @@ const $ = id => document.getElementById(id);
 const stage = $('twin-stage');
 const viewport = $('twin-canvas');
 const status = $('twin-status');
-const file = $('twin-file');
-const hosted = $('twin-hosted');
 const placeholder = $('twin-placeholder');
 const modelName = $('twin-model');
 const controls = ['twin-reset','twin-in','twin-out','twin-full'].map($);
@@ -145,7 +143,7 @@ async function load(bufferPromise,name) {
     const [e,buffer] = await Promise.all([initialize(),bufferPromise]);
     if (request !== generation) return;
     if (buffer.byteLength > MAX_BYTES || buffer.byteLength < 20 ||
-        new DataView(buffer).getUint32(0,true) !== 0x46546c67) throw Error('Selecciona un archivo GLB válido de hasta 20 MB.');
+        new DataView(buffer).getUint32(0,true) !== 0x46546c67) throw Error('El modelo oficial GLB no es válido o supera 20 MB.');
     // Rechazar dependencias externas: solo GLB autocontenido.
     const header = new DataView(buffer);
     const jsonLength = header.getUint32(12,true);
@@ -192,12 +190,13 @@ async function load(bufferPromise,name) {
     resize(); render();
   } catch(error) {
     if (pending) disposeObject(pending);
-    if (request === generation) tell(currentModel ? 'Se conserva el modelo local. '+(error?.message || 'Error de carga.') : (error?.message || 'No se pudo cargar el modelo.'));
+    if (request === generation && !currentModel) placeholder.textContent='No se pudo cargar el modelo oficial. Recarga la página.';
+    if (request === generation) tell(currentModel ? 'Se conserva el modelo oficial. '+(error?.message || 'Error de carga.') : (error?.message || 'No se pudo cargar el modelo.'));
   }
 }
 async function getHosted() {
   const response = await fetch(new URL('../../models/excavadora-970-V6-materiales.glb',import.meta.url),{cache:'no-cache'});
-  if (!response.ok) throw Error('Modelo publicado no disponible. Abre el GLB V6 local.');
+  if (!response.ok) throw Error('Modelo oficial no disponible. Recarga la página.');
   const size = Number(response.headers.get('content-length'));
   if (size > MAX_BYTES) throw Error('Modelo demasiado grande.');
   return response.arrayBuffer();
@@ -210,12 +209,12 @@ async function checkPublished() {
     const manifest = await response.json();
     if (generation || currentModel) return;
     if (manifest.v6 === true) await load(getHosted(),'Excavadora 970 V6');
-    else tell('Modelo aún no publicado. Selecciona el GLB local una vez; se conserva al cambiar de panel.');
+    else {placeholder.textContent='Modelo oficial no disponible.';tell('Modelo oficial no publicado.');}
   } catch {
-    if (!generation && !currentModel) tell('Modelo publicado no disponible. Selecciona el GLB local.');
+    if (!generation && !currentModel) {placeholder.textContent='Modelo oficial no disponible. Recarga la página.';tell('Modelo oficial no disponible. Recarga la página.');}
   }
 }
-if (stage && viewport && file) {
+if (stage && viewport) {
   demo=createLocalDemo({
     root:$('digital-twin'),render,canRun:()=>visible&&Boolean(currentModel)&&Boolean(engine)&&!engine.renderer.getContext().isContextLost(),
     applyPose(pose){
@@ -235,10 +234,15 @@ if (stage && viewport && file) {
   const connection=$('twin-wss-state');
   const lastEvent=$('twin-wss-command');
   const source=$('twin-wss-source');
-  let selected=null,online=false;
+  let selected=null,online=false,followPreferred=true;
+  function syncFollow(){
+    follow.checked=followPreferred;
+    follow.disabled=!online;
+    demo.setFollow(online&&followPreferred);
+  }
   function select(id){
     selected=Number(id)||null;online=false;filter.select(selected);
-    follow.checked=false;follow.disabled=true;demo.setFollow(false);demo.resetPose();
+    followPreferred=true;syncFollow();demo.resetPose();
     connection.textContent='Desconectado';lastEvent.textContent='—';source.textContent='—';
   }
   document.addEventListener('iot:twin-vehicle',e=>select(e.detail?.id));
@@ -248,10 +252,9 @@ if (stage && viewport && file) {
     online=e.detail?.state==='online'&&selected!==null;
     filter.connection(online?'online':'offline');
     connection.textContent=online?'Conectado · vehículo '+selected:'Desconectado';
-    follow.disabled=!online;
-    if(!online){follow.checked=false;demo.setFollow(false);}
+    syncFollow();
   });
-  follow.addEventListener('change',()=>demo.setFollow(online&&follow.checked));
+  follow.addEventListener('change',()=>{followPreferred=follow.checked;syncFollow();});
   document.addEventListener('iot:twin-event',e=>{
     const event=filter.accept(e.detail);
     if(!event)return;
@@ -277,21 +280,6 @@ if (stage && viewport && file) {
   });
   observer.observe(stage);
   new ResizeObserver(resize).observe(viewport);
-  file.addEventListener('change',()=>{
-    const selected=file.files?.[0];
-    if (!selected) return;
-    if (selected.size>MAX_BYTES) {tell('El archivo supera 20 MB.');return;}
-    void load(selected.arrayBuffer(),selected.name);
-  });
-  hosted.addEventListener('click',async()=>{
-    autoAttempted=true;
-    try {
-      const response=await fetch(new URL('../../models/manifest.json',import.meta.url),{cache:'no-cache'});
-      const manifest=await response.json();
-      if (!response.ok || manifest.v6 !== true) {tell('Modelo aún no publicado. Se conserva la vista actual.');return;}
-      await load(getHosted(),'Excavadora 970 V6');
-    } catch {tell('No se pudo verificar el modelo publicado. Se conserva la vista actual.');}
-  });
   $('twin-reset').addEventListener('click',()=>{if(currentModel){frameModel(currentModel);render();}});
   function zoom(factor) {
     if(!engine || !currentModel)return;

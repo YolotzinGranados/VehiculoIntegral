@@ -160,7 +160,7 @@
           <div class="twin-layout">
             <div class="twin-stage" id="twin-stage">
               <div id="twin-canvas" class="twin-canvas" role="img" aria-label="Vista tridimensional de la excavadora virtual"></div>
-              <p id="twin-placeholder" class="twin-placeholder">Selecciona el GLB para visualizar la excavadora.</p>
+              <p id="twin-placeholder" class="twin-placeholder">Cargando modelo oficial de la excavadora…</p>
               <div class="twin-toolbar" aria-label="Controles de cámara">
                 <button type="button" id="twin-reset" disabled aria-label="Restablecer cámara"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
                 <button type="button" id="twin-in" disabled aria-label="Acercar"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
@@ -175,8 +175,8 @@
               <div class="twin-demo-controls" aria-label="Seguimiento de eventos">
                 <p class="eyebrow">SEGUIMIENTO WSS · SOLO LECTURA</p>
                 <dl><dt>Conexión</dt><dd id="twin-wss-state">Desconectado</dd><dt>Último comando registrado</dt><dd id="twin-wss-command">—</dd><dt>Origen / estado</dt><dd id="twin-wss-source">—</dd></dl>
-                <label><input type="checkbox" id="twin-follow" disabled> Representar eventos en 3D</label>
-                <p class="twin-note">Pose estimada, no telemetría. Al habilitar seguimiento se bloquean los botones DEMO, excepto STOP virtual. No envía órdenes a la ESP8266.</p>
+                <label><input type="checkbox" id="twin-follow" checked disabled> Representar eventos en 3D</label>
+                <p class="twin-note">Pose estimada, no telemetría. El seguimiento se activa automáticamente al conectar WSS. Desmarca esta opción para usar los botones DEMO. No envía órdenes a la ESP8266.</p>
               </div>
               <div class="twin-demo-controls" aria-label="Simulación local del desplazamiento">
                 <p class="eyebrow">DEMO · DESPLAZAMIENTO</p>
@@ -191,14 +191,12 @@
                 <div class="twin-drive-grid"><button style="grid-column:1" type="button" data-twin-drive="TORRETA_IZQUIERDA" disabled>↶ Girar plataforma</button><button style="grid-column:3" type="button" data-twin-drive="TORRETA_DERECHA" disabled>Girar plataforma ↷</button></div>
                 <p id="twin-turret-state" class="twin-note">Plataforma: esperando modelo verificado</p>
                 <button type="button" class="twin-secondary" id="twin-demo-reset" disabled>Restablecer pose virtual</button>
-                <p id="twin-demo-state" role="status">Carga un GLB V6 compatible</p>
+                <p id="twin-demo-state" role="status">Esperando modelo oficial V6</p>
                 <p id="twin-track-visual" class="twin-note">Bandas: esperando modelo compatible</p>
                 <p id="twin-track-state">Izq. 0 / Der. 0 mm/s (simulados)</p>
                 <p class="twin-note">Órdenes locales de hasta 1 s. Brazo y cucharón bloqueados. Plataforma solo para el V6 verificado; recorrido muestreado, no certificado. STOP virtual no detiene el vehículo físico.</p>
               </div>
-              <label class="twin-file-label" for="twin-file">Abrir GLB local (alternativa)</label>
-              <input id="twin-file" type="file" accept=".glb,model/gltf-binary">
-              <button class="twin-secondary" type="button" id="twin-hosted">Cargar modelo publicado</button>
+
               <p class="twin-note">Validación geométrica pendiente. Los controles de cámara no envían comandos ni escriben en RDS.</p>
               </div></details>
               <p id="twin-status" role="status" aria-live="polite">Visor sin capacidad de actuación física.</p>
