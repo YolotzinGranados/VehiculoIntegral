@@ -53,9 +53,13 @@ class DemoService:
             return self.obtener_de_vehiculo(id_vehiculo, id_demo, conn)
 
     def eliminar(self, id_vehiculo: int, id_demo: int) -> None:
-        with self._db.connection() as conn:
+        with self._db.transaction() as conn:
             self.obtener_de_vehiculo(id_vehiculo, id_demo, conn)
-        self._demos.eliminar(id_demo)  # sus movimientos se eliminan en cascada
+            # V2 usa RESTRICT; conservar el contrato de eliminar la secuencia completa.
+            # Si una asignación de usuario protege la DEMO, todo se revierte.
+            for movimiento in self._demos.obtener_movimientos(id_demo, conn):
+                self._demos.eliminar_movimiento(movimiento["id_demo_movimiento"], conn)
+            self._demos.eliminar(id_demo, conn)
 
     # ---------- movimientos de demo ----------
     def _validar_comando_del_vehiculo(self, id_vehiculo: int, id_comando: int, conn) -> None:
