@@ -1,3 +1,4 @@
+import {createTrackMarkers} from './track-markers.js?v=1';
 import {createLocalDemo} from './local-demo.js?v=1';
 // Fase 2.2: visor y DEMO de traslación, sin API, WSS ni actuación física.
 const $ = id => document.getElementById(id);
@@ -13,7 +14,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 let engine, enginePromise, currentModel, frame = 0, generation = 0;
 let visible = false;
 let autoAttempted = false;
-let demo, basePosition, baseQuaternion;
+let demo, basePosition, baseQuaternion, trackMarkers;
 function tell(message) { status.textContent = message; }
 function disposeObject(root) {
   const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -165,7 +166,9 @@ async function load(bufferPromise,name) {
     basePosition=currentModel.position.clone();
     baseQuaternion=currentModel.quaternion.clone();
     const compatible=['ejes_scad','chasis','torreta','boom','stick','bucket','oruga_izquierda','oruga_derecha'].every(n=>currentModel.getObjectByName(n));
+    trackMarkers=compatible?createTrackMarkers(e.THREE,currentModel):null;
     demo?.setReady(compatible);
+    $('twin-track-visual').textContent=trackMarkers?'Bandas: marcadores móviles DEMO':'Bandas: sin animación para este modelo';
     placeholder.hidden = true;
     modelName.textContent = name;
     controls.forEach(b => b.disabled = false);
@@ -206,6 +209,7 @@ if (stage && viewport && file) {
       const old=currentModel.position.clone();
       currentModel.position.copy(basePosition).add(new THREE.Vector3(pose.x,0,pose.z));
       currentModel.quaternion.copy(baseQuaternion).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),pose.yaw));
+      trackMarkers?.apply(pose.left,pose.right);
       const offset=currentModel.position.clone().sub(old);
       camera.position.add(offset);orbit.target.add(offset);orbit.update();
     }
