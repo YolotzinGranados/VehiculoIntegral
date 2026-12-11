@@ -902,19 +902,19 @@ async function renderCommandAdmin() {
       const form = catalog.querySelector('form');
       form.addEventListener('submit', event => {
         event.preventDefault();
-        const command = assignable.find(item => item.id_comando === Number(form.elements.command.value));
+        const command = assignable.find(item => Number(item.id_comando) === Number(form.elements.command.value));
         if (command) void save(path, { nombre: command.nombre, codigo: command.codigo }, 'Comando asignado.');
       });
       catalog.querySelectorAll('[data-toggle]').forEach(button => {
         button.addEventListener('click', () => {
-          const command = assigned.find(item => item.id_comando === Number(button.dataset.toggle));
+          const command = assigned.find(item => Number(item.id_comando) === Number(button.dataset.toggle));
           if (command) void save(`${path}/${command.id_comando}/actualizar`, { activo: !command.activo },
             command.activo ? 'Comando desactivado.' : 'Comando activado.');
         });
       });
       catalog.querySelectorAll('[data-remove]').forEach(button => {
         button.addEventListener('click', () => {
-          const command = assigned.find(item => item.id_comando === Number(button.dataset.remove));
+          const command = assigned.find(item => Number(item.id_comando) === Number(button.dataset.remove));
           if (command && window.confirm(`¿Retirar ${command.nombre} de este vehículo?`)) {
             void save(`${path}/${command.id_comando}/eliminar`, undefined, 'Asignación retirada.');
           }
@@ -973,83 +973,95 @@ async function renderCommandAdmin() {
 
 async function renderDemos(message = '') {
   adminShell('Demostraciones', 'demos', `
-    <div class="admin-section-heading">
-      <div>
-        <h2>DEMO sin movimientos</h2>
-        <p>Se muestran únicamente secuencias que no tienen ningún registro en demo_movimientos.</p>
-      </div>
-      <button class="admin-danger" id="cleanup-empty-demos" type="button">
-        <i class="bi bi-trash3" aria-hidden="true"></i> Eliminar DEMOs vacías
-      </button>
-    </div>
-    <div id="admin-demo-message" role="status" aria-live="polite">${escapeHTML(message)}</div>
-    <div id="admin-data" class="admin-data-panel">Consultando DEMOs vacías…</div>`);
-
-  const target = document.getElementById('admin-data');
-  const cleanupButton = document.getElementById('cleanup-empty-demos');
-
-  async function loadEmptyDemos() {
-    const empty = await apiFetch('/admin/demos-sin-movimientos');
-    if (!Array.isArray(empty)) throw new Error('La API no devolvió una lista válida.');
-
-    cleanupButton.disabled = empty.length === 0;
-    cleanupButton.textContent = empty.length
-      ? `Eliminar DEMOs vacías (${empty.length})`
-      : 'No hay DEMOs vacías';
-
-    if (!empty.length) {
-      target.innerHTML = `
-        <div class="admin-empty-state">
-          <i class="bi bi-check-circle" aria-hidden="true"></i>
-          <h3>Todo está en orden</h3>
-          <p>No hay demostraciones sin movimientos registrados.</p>
-        </div>`;
-      return;
-    }
-
-    target.innerHTML = `
-      <div class="admin-table-wrap">
-        <table class="admin-table">
-          <thead><tr><th>Vehículo</th><th>ID vehículo</th><th>DEMO</th><th>ID DEMO</th><th>Movimientos</th></tr></thead>
-          <tbody>${empty.map(item => `
-            <tr>
-              <td><strong>${escapeHTML(item.vehiculo || '—')}</strong></td>
-              <td>#${Number(item.id_vehiculo)}</td>
-              <td>${escapeHTML(item.demo || '—')}</td>
-              <td>#${Number(item.id_demo)}</td>
-              <td><span class="admin-status-pill">${Number(item.movimientos)} movimientos</span></td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>
-      <p class="admin-muted">La eliminación usa el procedimiento almacenado y borra la DEMO vacía; no modifica las DEMOs que sí tienen movimientos.</p>`;
-  }
-
-  try {
-    await loadEmptyDemos();
-  } catch (error) {
-    target.innerHTML = `<div class="admin-error"><strong>No se pudieron consultar las DEMOs.</strong><p>${escapeHTML(error.message)}</p></div>`;
-    cleanupButton.disabled = true;
-  }
-
-  cleanupButton?.addEventListener('click', async () => {
-    if (cleanupButton.disabled) return;
-    if (!confirm('Se eliminarán todas las DEMOs que actualmente tienen cero movimientos. Las DEMOs con movimientos se conservarán. ¿Deseas continuar?')) return;
-
-    cleanupButton.disabled = true;
-    cleanupButton.textContent = 'Eliminando…';
-    const messageBox = document.getElementById('admin-demo-message');
-
+    <div class="admin-section-heading"><div><h2>Administración de DEMOs</h2><p>Configura las secuencias y movimientos de cada vehículo.</p></div>
+      <button class="admin-danger" id="cleanup-empty-demos" type="button" disabled>Eliminar DEMOs vacías</button></div>
+    <section class="admin-data-panel" id="demo-manager">
+      <div class="admin-form"><label>Vehículo<select id="demo-manager-vehicle" disabled></select></label></div>
+      <p id="admin-demo-message" role="status" aria-live="polite">${escapeHTML(message)}</p>
+      <div id="demo-manager-content">Consultando inventario…</div>
+    </section>`);
+  const panel = document.getElementById('demo-manager');
+  const vehicle = panel.querySelector('#demo-manager-vehicle');
+  const content = panel.querySelector('#demo-manager-content');
+  const feedback = panel.querySelector('#admin-demo-message');
+  const cleanup = document.getElementById('cleanup-empty-demos');
+  let revision = 0, busy = false, selected = null;
+  const base = () => '/vehiculos/' + Number(vehicle.value) + '/demos';
+  const esc = escapeHTML;
+  async function refreshCleanup() {
     try {
-      const result = await apiFetch('/admin/demos/eliminar-vacias', { method: 'POST', body: {} });
-      const summary = `Eliminadas: ${Number(result.total_eliminadas || 0)}. Omitidas: ${Number(result.total_omitidas || 0)}.`;
-      await renderDemos(summary);
-    } catch (error) {
-      if (messageBox) messageBox.textContent = `No se completó la limpieza: ${error.message}`;
-      cleanupButton.disabled = false;
-      cleanupButton.textContent = 'Reintentar limpieza';
-    }
-  });
+      const empty = await apiFetch('/admin/demos-sin-movimientos');
+      if (!panel.isConnected) return;
+      cleanup.disabled = !empty.length || busy;
+      cleanup.textContent = empty.length ? 'Eliminar DEMOs vacías (' + empty.length + ')' : 'No hay DEMOs vacías';
+    } catch { cleanup.disabled = true; }
+  }
+  async function load() {
+    const version = ++revision;
+    const path = base();
+    content.textContent = 'Consultando DEMOs…';
+    try {
+      const [demos, commands] = await Promise.all([apiFetch(path), apiFetch('/vehiculos/' + Number(vehicle.value) + '/comandos')]);
+      if (!panel.isConnected || version !== revision) return;
+      const demo = demos.find(d => Number(d.id_demo) === selected);
+      if (!demo) selected = null;
+      const moves = demo ? await apiFetch(path + '/' + selected + '/movimientos') : [];
+      if (!panel.isConnected || version !== revision) return;
+      const options = (current) => commands.filter(c => c.activo || Number(c.id_comando) === current).map(c =>
+        `<option value="${Number(c.id_comando)}" ${Number(c.id_comando) === current ? 'selected' : ''}>${esc(c.codigo)} · ${esc(c.nombre)}${c.activo ? '' : ' (inactivo)'}</option>`).join('');
+      content.innerHTML = `
+        <form id="demo-create" class="admin-form"><label>Nombre<input name="nombre" required maxlength="80"></label>
+          <label>Descripción<input name="descripcion" maxlength="255"></label><button class="admin-action" type="submit">Crear DEMO</button></form>
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>DEMO</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+        ${demos.map(d => `<tr><td>${esc(d.nombre)}</td><td>${esc(d.descripcion || '—')}</td><td>${d.activo ? 'Activa' : 'Inactiva'}</td><td>
+          <button type="button" class="admin-secondary" data-edit-demo="${Number(d.id_demo)}">Configurar</button>
+          <button type="button" class="admin-secondary" data-toggle-demo="${Number(d.id_demo)}">${d.activo ? 'Desactivar' : 'Activar'}</button>
+          <button type="button" class="admin-danger" data-delete-demo="${Number(d.id_demo)}">Eliminar</button></td></tr>`).join('') || '<tr><td colspan="4">No hay DEMOs registradas.</td></tr>'}</tbody></table></div>
+        ${demo ? `<h3>Configurar: ${esc(demo.nombre)}</h3><form id="demo-edit" class="admin-form"><label>Nombre<input name="nombre" required maxlength="80" value="${esc(demo.nombre)}"></label>
+          <label>Descripción<input name="descripcion" maxlength="255" value="${esc(demo.descripcion || '')}"></label><button class="admin-action" type="submit">Guardar cambios</button></form>
+          <h3>Movimientos</h3><form id="move-create" class="admin-form"><label>Comando<select name="id_comando" required>${options(null)}</select></label>
+          <label>Orden<input name="orden" type="number" min="1" max="10000" required value="${Math.min(10000, Math.max(0,...moves.map(m=>Number(m.orden)))+1)}"></label>
+          <label>Duración (ms)<input name="duracion_ms" type="number" min="1" max="600000" required value="1000"></label><label>Pausa (ms)<input name="pausa_ms" type="number" min="0" max="600000" required value="0"></label>
+          <button class="admin-action" type="submit" ${commands.some(c=>c.activo) ? '' : 'disabled'}>Agregar movimiento</button></form>
+          ${moves.map(m=>`<form class="admin-form" data-move="${Number(m.id_demo_movimiento)}"><label>Comando<select name="id_comando" required>${options(Number(m.id_comando))}</select></label>
+            <label>Orden<input name="orden" type="number" min="1" max="10000" required value="${Number(m.orden)}"></label>
+            <label>Duración (ms)<input name="duracion_ms" type="number" min="1" max="600000" required value="${Number(m.duracion_ms)}"></label>
+            <label>Pausa (ms)<input name="pausa_ms" type="number" min="0" max="600000" required value="${Number(m.pausa_ms)}"></label>
+            <button class="admin-secondary" type="submit">Guardar movimiento</button><button class="admin-danger" data-delete-move type="button">Eliminar</button></form>`).join('') || '<p class="admin-muted">Esta DEMO todavía no tiene movimientos.</p>'}` : ''}`;
+      const body = form => { const f = new FormData(form); return {nombre:String(f.get('nombre')).trim(), descripcion:String(f.get('descripcion')).trim() || null}; };
+      const movement = form => { const f = new FormData(form); return Object.fromEntries(['id_comando','orden','duracion_ms','pausa_ms'].map(k=>[k,Number(f.get(k))])); };
+      const submit = (selector, callback) => content.querySelector(selector)?.addEventListener('submit', e=>{e.preventDefault(); callback(e.currentTarget);});
+      submit('#demo-create', form=>save(path,body(form),'DEMO creada.', result=>{selected=Number(result.id_demo);}));
+      submit('#demo-edit', form=>save(path+'/'+selected+'/actualizar',body(form),'DEMO actualizada.'));
+      submit('#move-create', form=>save(path+'/'+selected+'/movimientos',movement(form),'Movimiento agregado.'));
+      content.querySelectorAll('[data-edit-demo]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.editDemo); void load();});
+      content.querySelectorAll('[data-toggle-demo]').forEach(b=>b.onclick=()=>{const d=demos.find(x=>Number(x.id_demo)===Number(b.dataset.toggleDemo));if(d)void save(path+'/'+d.id_demo+'/actualizar',{activo:!d.activo},'Estado actualizado.');});
+      content.querySelectorAll('[data-delete-demo]').forEach(b=>b.onclick=()=>{if(confirm('¿Eliminar esta DEMO y sus movimientos?'))void save(path+'/'+Number(b.dataset.deleteDemo)+'/eliminar',undefined,'DEMO eliminada.',()=>{selected=null;});});
+      content.querySelectorAll('[data-move]').forEach(form=>{
+        const p=path+'/'+selected+'/movimientos/'+Number(form.dataset.move);
+        form.onsubmit=e=>{e.preventDefault();void save(p+'/actualizar',movement(form),'Movimiento actualizado.');};
+        form.querySelector('[data-delete-move]').onclick=()=>{if(confirm('¿Eliminar este movimiento?'))void save(p+'/eliminar',undefined,'Movimiento eliminado.');};
+      });
+    } catch(error) { if(panel.isConnected && version===revision){content.textContent='No se pudieron consultar las DEMOs. '+error.message;} }
+  }
+  async function save(path,body,message,after) {
+    if(busy || !panel.isConnected)return;
+    busy=true; vehicle.disabled=true; cleanup.disabled=true;
+    const controls=[...content.querySelectorAll('button:enabled, input:enabled, select:enabled')];
+    controls.forEach(c=>c.disabled=true); feedback.textContent='Guardando…';
+    try { const result=await apiFetch(path,{method:'POST',body}); if(!panel.isConnected)return; after?.(result); feedback.textContent=message; await load(); }
+    catch(error){feedback.textContent=error.message;}
+    finally {busy=false; vehicle.disabled=false; controls.forEach(c=>c.disabled=false); void refreshCleanup();}
+  }
+  cleanup.onclick=()=>{if(confirm('¿Eliminar únicamente las DEMOs vacías?'))void save('/admin/demos/eliminar-vacias',{},'Limpieza finalizada.',result=>{selected=null;});};
+  try {
+    const inventory=await apiFetch('/admin/vehiculos');
+    if(!panel.isConnected)return;
+    vehicle.replaceChildren(...inventory.filter(v=>!v.asignado).map(v=>new Option(v.nombre+' · #'+v.id_vehiculo,v.id_vehiculo)));
+    if(!vehicle.options.length){content.textContent='No hay vehículos autorizados para administrar DEMOs.';return;}
+    vehicle.disabled=false; vehicle.onchange=()=>{selected=null;void load();};
+    await load(); void refreshCleanup();
+  } catch(error){if(panel.isConnected)content.textContent=error.message;}
 }
 
 async function renderAudit() {
@@ -1235,7 +1247,7 @@ async function loadAssignments() {
           <button class="admin-action" type="submit" ${activeClients.length && availableVehicles.length ? '' : 'disabled'}>Asignar vehículo</button>
         </form>
         ${!activeClients.length ? '<p class="admin-muted">Primero registra un cliente activo.</p>' : ''}
-        ${!availableVehicles.length ? '<p class="admin-muted">No hay vehículos disponibles. Los vehículos de exhibición no se pueden asignar a clientes.</p>' : ''}
+        ${!availableVehicles.length ? '<p class="admin-muted">No hay vehículos activos, libres y fuera de exhibición. Revisa el estado de las unidades en Inventario.</p>' : ''}
       </section>
 
       <section class="admin-form admin-form-wide" style="margin-top:22px">
