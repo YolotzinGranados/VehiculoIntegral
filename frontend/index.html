@@ -28,6 +28,12 @@
     .app-shell .pala-feedback, .app-shell .pala-stick-help {
       display: none !important;
     }
+    .control-navigation { display: flex; align-items: stretch; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+    .control-navigation .view-tabs { flex: 1 1 15rem; min-width: 0; margin: 0; }
+    .control-sol-link { display: flex; align-items: center; justify-content: center; gap: .5rem; flex: 0 1 auto; min-height: 48px; padding: .5rem 1rem; border: 1px solid #fec70a; border-radius: .65rem; color: #fec70a; text-decoration: none; font-weight: 700; }
+    .control-sol-link small { display: block; font-size: .7rem; font-weight: 400; }
+    .control-sol-link:hover, .control-sol-link:focus-visible { background: #fec70a; color: #161616; }
+    @media (max-width: 420px) { .control-sol-link { flex: 1 1 100%; } }
   </style>
 </head>
 
@@ -103,6 +109,7 @@
         hidden
       ></div>
 
+      <div class="control-navigation">
       <nav
         class="view-tabs"
         role="tablist"
@@ -131,6 +138,11 @@
           Monitoreo
         </button>
       </nav>
+        <a class="control-sol-link" href="./voice-assistant/" aria-label="SOL, panel de exhibición independiente">
+          <i class="bi bi-soundwave" aria-hidden="true"></i>
+          <span>SOL <small>Exhibición</small></span>
+        </a>
+      </div>
 
       <section
         id="view-control"
