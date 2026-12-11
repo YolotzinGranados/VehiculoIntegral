@@ -1,3 +1,4 @@
+import { configureSensorial, closeSensorial, sensorialEngaged, sensorialEvent } from './sensorial/panel.js';
 import { closeCvPanel, configureCv, cvEngaged, cvEvent } from './cv/panel.js';
 import { ALIASES as CV_ALIASES } from './cv/config.js';
 import { MonitorView } from './ui/monitor-view.js';
@@ -101,12 +102,13 @@ async function openSolPanel() {
   }
 }
 function bindViews() {
-  const tabs = [$('#tab-control'), $('#tab-monitor'), $('#tab-sol'), $('#tab-cv')];
+  const tabs = [$('#tab-control'), $('#tab-monitor'), $('#tab-sol'), $('#tab-cv'), $('#tab-sensorial')];
 
   const select = (index) => {
     if (index !== 0) neutralizeBoth();
     if (index !== 2) closeSolPanel();
     if (index !== 3) closeCvPanel();
+    if (index !== 4) closeSensorial();
 
     tabs.forEach((tab, i) => {
       tab.setAttribute('aria-selected', String(i === index));
@@ -121,7 +123,7 @@ function bindViews() {
       monitorView.refresh();
     }
     if (index === 2) openSolPanel();
-    if (index === 3) void connectivityController.checkHealth();
+    if (index === 3 || index === 4) void connectivityController.checkHealth();
   };
 
   tabs.forEach((tab, index) => {
@@ -608,6 +610,7 @@ function handleWebSocketMessage(message) {
   demoController.handleEvent(message);
   if (solActive) window.__SOL_NATIVE_API__?.event(message);
   cvEvent(message);
+  sensorialEvent(message);
 
   if (message.tipo === 'estado_inicial') {
     dashboardView.setPhysicalState();
@@ -765,6 +768,7 @@ function bindVehicleSelection() {
     if (
       dispatcher.isBusy()
       || cvEngaged()
+      || sensorialEngaged()
       || demoRequests
       || demoController.isActive()
       || manualControlActive()
@@ -843,6 +847,7 @@ function bindVehicleSelection() {
 
 async function init() {
   window.__CONTROL_IOT_SHUTDOWN__ = () => {
+    closeSensorial();
     closeCvPanel();
     closeSolPanel();
     neutralizeBoth();
@@ -861,10 +866,17 @@ async function init() {
     stop: () => dispatcher.stop(),
     refresh: () => connectivityController.checkHealth()
   });
+  configureSensorial({
+    context: () => ({api:apiReady,rds:rdsReady,ws:connectivityController.state.websocket==='online',esp:espReadyForVehicle,power:manualControlEnabled,catalog:activeCatalog, busy:dispatcher.isBusy(), ready:!$('#view-sensorial').hidden && Boolean(getAccessToken()) && hasControlAccess() && connectivityController.state.websocket==='online' && !demoController.isActive() && !manualControlActive(), stopReady:!switchingVehicle && vehicleActive && Boolean(stopCommand) && Boolean(getAccessToken())}),
+    power: () => { if ($('#view-sensorial').hidden || sensorialEngaged() || manualControlEnabled) throw Error('Encendido no disponible'); return toggleControlPower(activeCatalog.find(c=>c.nombre==='ENCENDIDO')); },
+    send: c => { if ($('#view-sensorial').hidden || !getAccessToken() || !hasControlAccess() || connectivityController.state.websocket!=='online' || demoController.isActive() || !activeCatalog.includes(c)) throw Error('Control no disponible'); return dispatcher.send(c,{source:'sensorial'}); },
+    stop: () => dispatcher.stop(), refresh: () => connectivityController.checkHealth()
+  });
   bindViews();
   monitorView.refresh();
 
   window.addEventListener('pagehide', () => {
+    closeSensorial();
     neutralizeBoth();
   });
 

@@ -1,0 +1,45 @@
+import {config,resolveCommand} from './config.js';
+import {SensorManager,fresh} from './sensor-manager.js';
+import {orientationStep} from './orientation-engine.js';
+import {shakeStep} from './shake-engine.js';
+import {CommandController} from './command-controller.js';
+const el=id=>document.getElementById('sen-'+id);
+const set=(id,value)=>{if(el(id).textContent!==value)el(id).textContent=value};
+const sensors=new SensorManager(), now=()=>performance.now();
+let bridge,controller,neutral,orientation,shake={},lastPose,lastMotion,started=false,sim=false,shakeAt,manual,pointer=null;
+const visible=()=>!document.getElementById('view-sensorial').hidden;
+const ctx=()=>bridge.context();
+const lookup=intent=>resolveCommand(ctx().catalog,intent);
+function reset(){controller.release();neutral=orientation=lastPose=lastMotion=manual=undefined;shake={};set('calibration','Sin calibrar');}
+function release(){pointer=null;controller.release();}
+export function sensorialEngaged(){return Boolean(controller?.armed||controller?.active||controller?.pending||controller?.stopping)}
+export function closeSensorial(){if(!controller)return;release();controller.remote=false;el('remote').checked=false;sensors.stop();started=sim=false;el('sim').checked=false;reset();set('status','Sensores apagados');}
+export function sensorialEvent(m){if(visible()&&m.tipo==='movimiento')set('event',String(m.comando||'Movimiento')+' · '+String(m.codigo??''));}
+function samples(t){if(!sim)return [sensors.orientation,sensors.motion];const d=shakeAt?t-shakeAt.t:Infinity,z=d<75?7*shakeAt.sign:d>=150&&d<220?-7*shakeAt.sign:0;return [{alpha:+el('alpha').value,beta:+el('beta').value,gamma:+el('gamma').value,screen:0,time:t},{x:0,y:0,z,vertical:z,time:t}];}
+function loop(){if(!visible())return;const c=ctx(),t=now(),[pose,motion]=samples(t),valid=fresh(pose,motion,t,config.stale);
+set('links',['API','RDS','WSS','ESP8266'].map((k,i)=>k+': '+([c.api,c.rds,c.ws,c.esp][i]?'OK':'No disponible')).join(' · '));
+el('power').disabled=c.power||!c.api||!c.rds||!c.esp||c.busy||sensorialEngaged();el('power').textContent=c.power?'Vehículo habilitado':'Encender vehículo';
+if(controller.remote&&!c.ready){controller.stop('Conexión o control perdido');controller.remote=false;el('remote').checked=false;}
+if(valid){set('readings',['alpha','beta','gamma'].map(k=>k+' '+pose[k].toFixed(1)+'°').concat(['x','y','z','vertical'].map(k=>k+' '+motion[k].toFixed(1)+' m/s²')).join(' · '));document.querySelector('.sensor-phone').style.transform='rotate('+Math.max(-30,Math.min(30,pose.gamma))+'deg)';}
+else set('readings','—');
+if(started||sim)set('status',sim?'Simulación local':valid?'Sensores activos':'Esperando datos válidos');
+if(!valid||neutral&&pose.screen!==neutral.screen){controller.stop('Datos ausentes o pantalla girada');neutral=orientation=undefined;shake={};lastPose=lastMotion=undefined;set('calibration','Recalibra desde neutral');}
+else if(neutral){if(lastPose!==pose.time){orientation=orientationStep(orientation,pose,neutral,pose.time,config);lastPose=pose.time;}let pulseIntent;if(lastMotion!==motion.time){const prior=shake.phase;shake=shakeStep(shake,motion.vertical,motion.time,config);lastMotion=motion.time;pulseIntent=shake.intent;if(controller.active&&!controller.active.until&&!prior&&shake.phase)controller.stop('Sacudida durante desplazamiento');}if(pulseIntent&&!orientation.neutral)controller.stop('Sacudida fuera de neutral');const intent=manual||(orientation.neutral?pulseIntent:null)||(!shake.phase&&!pulseIntent?orientation.intent:null);if(intent)set('gesture',intent);if(controller.active?.until||!shake.phase||orientation.conflict)controller.tick(intent,{pulse:Boolean(manual||pulseIntent),neutral:!manual&&!pulseIntent&&orientation.neutral,conflict:orientation.conflict});manual=undefined;}
+set('arm',(controller.remote?'FÍSICO':'LOCAL')+' / '+(controller.armed?'HABILITADO':'DESARMADO'));for(const b of el('mechanisms').querySelectorAll('button'))b.disabled=!controller.armed||!orientation?.neutral||Boolean(controller.active)||controller.remote&&!lookup(b.dataset.intent);
+}
+export function configureSensorial(api){bridge=api;controller=new CommandController({now,lookup,pulse:config.pulse,canMove:()=>ctx().ready&&started&&!sim&&!document.hidden,canStop:()=>ctx().stopReady,send:async(c,stop)=>{const result=await (stop?bridge.stop():bridge.send(c));if(result?.ignored||result?.duplicate&&!stop)throw Error('Orden no confirmada');return result;},report(type,d){if(type==='request')set('result','Enviando '+d.nombre);if(type==='accepted')set('result',d?.comando?'Registrado: '+d.comando:'Respuesta recibida; verifica WSS');if(type==='error')set('result','Error: '+d);if(type==='stop')set('gesture','DETENER · '+d);}});
+el('start').onclick=async()=>{closeSensorial();try{started=await sensors.start();if(visible()&&started)set('status','Esperando muestras');else sensors.stop();}catch(e){set('status',e.message);}};
+el('off').onclick=closeSensorial;
+el('sim').onchange=()=>{const on=el('sim').checked;closeSensorial();sim=el('sim').checked=on;};
+for(const [id,sign] of [['up',1],['down',-1]])el(id).onclick=()=>{if(sim)shakeAt={t:now(),sign}};
+el('calibrate').onclick=()=>{const t=now(),[p,m]=samples(t);if(!fresh(p,m,t,config.stale)||Math.abs(p.beta)>35||Math.abs(p.gamma)>35||Math.abs(m.vertical)>1.5){set('calibration','Mantén el teléfono quieto, cerca de horizontal, con datos válidos');return;}reset();neutral=p;orientation=orientationStep(null,p,p,p.time,config);set('calibration','Neutral calibrado');};
+el('remote').onchange=()=>{release();controller.remote=el('remote').checked=el('remote').checked&&controller.canMove()&&!sim;};
+el('power').onclick=async()=>{try{await bridge.power()}catch(e){set('result',e.message)}};
+el('refresh').onclick=()=>bridge.refresh();
+const press=()=>{const t=now(),[p,m]=samples(t);if(!controller.press(Boolean(neutral&&orientation?.neutral&&!shake.phase&&p?.screen===neutral.screen&&fresh(p,m,t,config.stale)&&(!controller.remote||!ctx().busy))))set('result','Habilitación rechazada: vuelve a neutral');};
+const hold=el('hold');hold.onpointerdown=e=>{if(e.button!==0||pointer!==null)return;e.preventDefault();pointer=e.pointerId;hold.setPointerCapture(pointer);press()};for(const k of ['pointerup','pointercancel','lostpointercapture'])hold.addEventListener(k,e=>{if(e.pointerId===pointer)release()});
+hold.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)press();}};window.addEventListener('keyup',e=>{if([' ','Enter'].includes(e.key)&&pointer===null)release()});hold.onblur=()=>{if(pointer===null)release()};
+el('stop').onclick=()=>{release();if(!sim&&ctx().stopReady)bridge.stop().catch(e=>set('result',e.message));};
+el('mechanisms').onclick=e=>{if(controller.armed&&orientation?.neutral&&!controller.active&&!shake.phase)manual=e.target.dataset.intent};
+for(const event of ['blur','offline','pagehide'])window.addEventListener(event,()=>{if(visible())closeSensorial()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&visible())closeSensorial()});setInterval(loop,25);
+}
