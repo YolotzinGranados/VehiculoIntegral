@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="./assets/css/monitoring.css?v=restore-demos-3">
   <link rel="stylesheet" href="./assets/css/auth.css">
   <link rel="stylesheet" href="./assets/css/lab-cv.css?v=3">
-  <link rel="stylesheet" href="./assets/css/sensorial.css?v=2">
+  <link rel="stylesheet" href="./assets/css/sensorial.css?v=3">
   <style>
     #view-monitor .demo-card, .app-shell .action-card, .app-shell .ws-event,
     .app-shell #joystick-availability, .app-shell #direction-availability,
@@ -594,10 +594,10 @@
 </article>
 <article class="panel-card sensor-panel"><div class="panel-heading"><div><p class="eyebrow">02 / OPERACIÓN</p><h3>Control sensorial</h3></div><span id="sen-arm" class="sensor-chip">Desarmado</span></div>
 <div class="sensor-actions sensor-setup"><button type="button" class="btn btn-accent" id="sen-refresh"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Verificar conexión</button><button type="button" class="btn btn-accent" id="sen-power"><i class="bi bi-power" aria-hidden="true"></i> Encender vehículo</button></div><label class="sensor-consent"><input type="checkbox" id="sen-remote"> <span><strong>Habilitar envío físico</strong><small>Permite enviar movimientos al vehículo conectado.</small></span></label>
-<div class="sensor-command-stage"><span class="eyebrow">GESTO DETECTADO</span><i class="bi bi-arrows-move" aria-hidden="true"></i><strong id="sen-gesture">—</strong><small>Calibra en neutral y mantén pulsado para operar.</small></div>
+<div class="sensor-command-stage"><span class="eyebrow">GESTO DETECTADO</span><i class="bi bi-arrows-move" aria-hidden="true"></i><strong id="sen-gesture">—</strong><small id="sen-relative" class="sensor-relative">—</small><small>Calibra en neutral y mantén pulsado para operar.</small></div>
 <div class="sensor-actions sensor-primary"><button type="button" class="btn btn-accent" id="sen-hold"><i class="bi bi-hand-index-thumb" aria-hidden="true"></i> Mantén para habilitar</button><button type="button" class="btn btn-danger-soft" id="sen-stop"><i class="bi bi-stop-circle-fill" aria-hidden="true"></i> DETENER</button></div><p class="sensor-hint">Suelta para detener y desarmar.</p>
 <p class="eyebrow">FUNCIONES AUXILIARES</p><div id="sen-mechanisms" class="sensor-actions sensor-mechanisms"><button type="button" class="btn btn-accent" data-intent="ABRIR"><i class="bi bi-arrows-angle-expand" aria-hidden="true"></i> Abrir pala</button><button type="button" class="btn btn-accent" data-intent="CERRAR"><i class="bi bi-arrows-angle-contract" aria-hidden="true"></i> Cerrar pala</button><button type="button" class="btn btn-accent" data-intent="BRAZO_SUBIR"><i class="bi bi-arrow-up" aria-hidden="true"></i> Subir brazo</button><button type="button" class="btn btn-accent" data-intent="BRAZO_BAJAR"><i class="bi bi-arrow-down" aria-hidden="true"></i> Bajar brazo</button><button type="button" class="btn btn-accent" data-intent="LUZ"><i class="bi bi-lightbulb" aria-hidden="true"></i> Luz</button><button type="button" class="btn btn-accent" data-intent="SONIDO"><i class="bi bi-volume-up" aria-hidden="true"></i> Sonido</button></div>
-<dl class="sensor-trace"><div><dt>Comando solicitado</dt><dd id="sen-requested">—</dd></div><div><dt><i class="bi bi-database"></i> Última solicitud API / RDS</dt><dd id="sen-result">—</dd></div><div><dt><i class="bi bi-broadcast"></i> Último evento WSS</dt><dd id="sen-event">—</dd></div></dl>
+<dl class="sensor-trace"><div><dt>Estado de ejecución</dt><dd id="sen-operation" aria-live="polite">Desarmado</dd></div><div><dt>Comando solicitado</dt><dd id="sen-requested">—</dd></div><div><dt><i class="bi bi-database"></i> Última solicitud API / RDS</dt><dd id="sen-result">—</dd></div><div><dt><i class="bi bi-broadcast"></i> Último evento WSS</dt><dd id="sen-event">—</dd></div></dl>
 <details class="sensor-details"><summary>Catálogo y asociaciones disponibles</summary><ul id="sen-catalog" class="sensor-catalog"></ul></details><details class="sensor-details"><summary>Guía de gestos</summary><p>Inclina adelante, atrás o a los lados para mover orugas; rota horizontalmente para cabina; sacude arriba o abajo desde neutral para pala. Las asociaciones dependen del catálogo activo.</p></details></article></div></section>
     </main>
 

@@ -39,3 +39,5 @@
 @media(max-width:400px){.sensor-mechanisms{grid-template-columns:repeat(2,minmax(0,1fr))}.sensor-reading{padding:.5rem}.control-navigation .view-tabs button{gap:.25rem;font-size:.72rem}.sensor-link{padding:.6rem}}
 
 .sensor-catalog{padding-left:1.1rem;margin:.8rem 0;font-size:.8rem}.sensor-catalog li{margin:.35rem 0;color:#b2c0cb}.sensor-catalog li[data-available=true]{color:#43d69b}
+
+#view-sensorial .sensor-relative{font-variant-numeric:tabular-nums;color:#edf4f8}#sen-operation{color:#fec70a}
