@@ -1566,7 +1566,7 @@ async function openUserApplication() {
       appRoot.hidden = false;
     }
     authRoot.hidden = true;
-    await import('./app.js?v=mobile-menu-1');
+    await import('./app.js?v=sensor-auto-9');
   } catch (error) {
     renderUserAccessNotice(
       `No se pudo consultar tu vehículo asignado. ${error.message}`,

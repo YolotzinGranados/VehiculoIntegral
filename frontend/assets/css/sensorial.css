@@ -27,7 +27,6 @@
 .sensor-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin:.8rem 0}
 #view-sensorial .btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;font-size:.83rem;line-height:1.25;white-space:normal;border-radius:9px;padding:.65rem .85rem}
 .sensor-setup .btn{flex:1 1 130px}.sensor-primary .btn{flex:1 1 135px;min-height:54px!important;font-weight:800}
-#sen-hold{touch-action:none;user-select:none;-webkit-user-select:none}
 #view-sensorial .btn:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
 .sensor-consent{display:flex;align-items:center;gap:.75rem;padding:.8rem;background:var(--sen-bg);border:1px solid var(--sen-edge);border-radius:10px;margin:.8rem 0;font-size:.85rem}.sensor-consent input{accent-color:var(--sen-yellow);width:1.1rem;height:1.1rem;flex-shrink:0}.sensor-consent small{display:block;color:var(--sen-muted);font-size:.72rem}
 .sensor-command-stage{display:grid;place-items:center;gap:.35rem;min-height:145px;text-align:center;padding:1rem;background:#080e15;border:1px solid var(--sen-edge);border-radius:12px}.sensor-command-stage>.bi{font-size:2rem;color:var(--sen-yellow)}.sensor-command-stage strong{color:#67e8f9;font-size:1.25rem;overflow-wrap:anywhere}.sensor-command-stage small,.sensor-hint{font-size:.78rem;color:var(--sen-muted)}
