@@ -92,3 +92,7 @@ def test_unassigned_bucket_never_becomes_chassis_turn():
     catalog = [c for c in CAT if c["nombre"] != "PALA_DERECHA"]
     assert voice._groq_alias("Girar pala a la derecha", catalog) is None
     assert voice._semantic_candidates("Girar pala a la derecha", catalog) == []
+
+@pytest.mark.parametrize("phrase,expected", [("Enciende control","control_habilitar"),("Prende el control","control_habilitar"),("Activa control","control_habilitar"),("Apaga el control","control_deshabilitar"),("Desactiva control","control_deshabilitar"),("No enciendas control",None),("Enciende control y avanza",None),("¿Activa control?",None)])
+def test_control_power_intent(phrase,expected):
+    assert voice.control_power_intent(phrase)==expected

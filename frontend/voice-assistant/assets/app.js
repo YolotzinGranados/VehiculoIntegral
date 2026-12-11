@@ -1072,12 +1072,16 @@ async function submitAudio(blob, duration, recordingToken, clipEpoch) {
       }
       return;
     }
+    if(customerMode && ["control_habilitar","control_deshabilitar"].includes(result.tipo)){
+      const desired=result.tipo==="control_habilitar", ctx=customerContext();
+      if(ctx && ctx.powerEnabled===desired){$("recordStatus").textContent=desired?"El control ya está habilitado.":"El control ya está deshabilitado.";return;}
+    }
     proposal = result;
     proposalExecutable = customerMode
       ? customerCanExecute(result.comando, customerAtSubmission) && customerCanExecute(result.comando) && deviceEpoch === epochAtSubmission
       : physicallyReadyAtSubmission && ready && deviceEpoch === epochAtSubmission;
     $("transcript").textContent = result.transcripcion;
-    $("proposalCommand").textContent = result.comando;
+    $("proposalCommand").textContent = result.tipo==="control_habilitar"?"Habilitar control":result.tipo==="control_deshabilitar"?"Deshabilitar control":result.comando;
     $("proposalCode").textContent = result.codigo ?? "No disponible";
     $("proposalJson").textContent = JSON.stringify(result, null, 2);
     const isToggle = ["LUCES", "MUTE", "VELOCIDAD", "ENCENDIDO"].includes(String(result.comando).trim().toUpperCase());
@@ -1150,12 +1154,24 @@ $("confirmButton").addEventListener("click", async () => {
     if(customerMode)status("Orden bloqueada","Repite la instrucción cuando el control esté disponible.");
     return;
   }
-  const command = commands.find(c => c.id_comando === proposal.id_comando);
+  const requested=proposal;
+  const command = commands.find(c => c.id_comando === proposal.id_comando && c.nombre===proposal.comando && c.codigo===proposal.codigo && c.activo);
   if (!command) return status("Comando vencido", "Actualiza la sesión y el catálogo.");
   showProposal(false);
   proposal = null;
   proposalExecutable = false;
   refreshVoiceControls();
+  if(customerMode && ["control_habilitar","control_deshabilitar"].includes(requested.tipo)){
+    const desired=requested.tipo==="control_habilitar";
+    const ctx=customerContext();
+    if(ctx?.powerEnabled===desired){$("recordStatus").textContent="El control ya está en el estado solicitado.";return;}
+    if(!ctx?.powerReady || powerPending)return;
+    powerPending=true;disarmDirectVoice();refreshVoiceControls();
+    try{await customerBridge.togglePower(!desired);void loadRdsHistory();void refreshCustomerLatest();$("recordStatus").textContent=desired?"Control habilitado. Di «Gracias Sol» y «Hola Sol» para reactivar movimientos.":"Control deshabilitado.";}
+    catch(error){dispatchState("Orden sin confirmación: "+error.message);$("recordStatus").textContent=error.message;}
+    finally{powerPending=false;refreshVoiceControls();}
+    return;
+  }
   await sendCommand(command);
 });
 $("rejectButton").addEventListener("click", () => { proposal = null; proposalExecutable = false; showProposal(false); refreshVoiceControls(); $("recordStatus").textContent = "Propuesta cerrada. No se ejecutó una orden física desde esta acción."; });

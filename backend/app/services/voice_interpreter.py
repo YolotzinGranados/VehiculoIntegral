@@ -66,6 +66,17 @@ _GROQ_ALIASES = {
 }
 
 
+def control_power_intent(transcript: str) -> str | None:
+    text = unicodedata.normalize("NFD", transcript.strip().lower())
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    text = re.sub(r"\s+", " ", text).strip(" .!¡")
+    if re.fullmatch(r"(?:enciende|encender|prende|prender|activa|activar|habilita|habilitar) (?:el )?control", text):
+        return "control_habilitar"
+    if re.fullmatch(r"(?:apaga|apagar|desactiva|desactivar|deshabilita|deshabilitar) (?:el )?control", text):
+        return "control_deshabilitar"
+    return None
+
+
 def _groq_alias(transcript: str, catalog: list[dict]) -> str | None:
     text = unicodedata.normalize("NFD", transcript.strip().lower())
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")
@@ -205,6 +216,8 @@ def _groq(audio: bytes, mime_type: str, filename: str, catalog: list[dict],
         if ((isinstance(silence, (int, float)) and silence >= 0.6)
                 or (isinstance(confidence, (int, float)) and confidence < -1.0)):
             return {"transcripcion": transcript, "comando": None, "audio_incierto": True}
+    if control_power_intent(transcript):
+        return {"transcripcion": transcript, "comando": None, "metodo": "control"}
     if demo_intent(transcript):
         return {"transcripcion": transcript, "comando": None, "metodo": "demo"}
     alias = _groq_alias(transcript, catalog)

@@ -26,7 +26,7 @@ from app.repositories.demo_repository import DemoRepository
 from app.services.comando_service import ComandoService
 from app.services.demo_service import DemoService
 from app.services.guest_demo_preview import ALLOWED_DEMOS, allowed_catalog, demo_intent, validate_preview, stream_preview
-from app.services.voice_interpreter import GroqVoiceError, _groq_alias, _semantic_candidates, interpret_audio
+from app.services.voice_interpreter import GroqVoiceError, _groq_alias, _semantic_candidates, interpret_audio, control_power_intent
 from app.websocket import eventos as ev
 from app.websocket.websocket_manager import WebSocketManager
 
@@ -479,6 +479,15 @@ async def interpretar_voz_cliente(
         return VoiceInterpretOut(valido=False, mensaje="No se detectó voz en el audio.")
     if proposal.get("audio_incierto"):
         return VoiceInterpretOut(valido=False, transcripcion=transcript, mensaje="Audio poco fiable.")
+    power_intent = control_power_intent(transcript)
+    if power_intent:
+        power = [c for c in active if c["nombre"] == "ENCENDIDO"]
+        if len(power) != 1:
+            return VoiceInterpretOut(valido=False, transcripcion=transcript, mensaje="ENCENDIDO no disponible o ambiguo.")
+        command = power[0]
+        return VoiceInterpretOut(valido=True, transcripcion=transcript, tipo=power_intent,
+                                 comando=command["nombre"], id_comando=int(command["id_comando"]),
+                                 codigo=int(command["codigo"]), mensaje="Solicitud de estado del control; no ejecutada.")
     intent = demo_intent(transcript)
     if intent:
         kind, ident = intent
