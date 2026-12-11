@@ -1,0 +1,142 @@
+/* VehiculoIntegral: identidad visual compartida por perfiles y módulos.
+   No modifica display, permisos, handlers, joystick ni estados de comandos. */
+:root, :host {
+  --vi-bg: #0b1220;
+  --vi-panel: #142136;
+  --vi-raised: #192941;
+  --vi-input: #101923;
+  --vi-border: #34465d;
+  --vi-text: #edf4f8;
+  --vi-muted: #a9bdcb;
+  --vi-accent: #fec70a;
+  --vi-hover: #ffda45;
+  --vi-ink: #17130a;
+  --vi-focus: #67e8f9;
+  --vi-danger: #fb7185;
+  --vi-radius: 16px;
+  --vi-button-radius: 10px;
+  --vi-gradient: linear-gradient(145deg,var(--vi-raised),var(--vi-panel));
+  --bg: var(--vi-bg);
+  --bg-soft: var(--vi-input);
+  --surface: var(--vi-panel);
+  --surface-raised: var(--vi-raised);
+  --surface-soft: #22334b;
+  --text: var(--vi-text);
+  --text-muted: var(--vi-muted);
+  --text-dim: #91a3bc;
+  --border: var(--vi-border);
+  --border-strong: #52677e;
+  --accent: var(--vi-accent);
+  --accent-strong: var(--vi-hover);
+  --accent-ink: var(--vi-ink);
+  --radius-lg: var(--vi-radius);
+  --radius-md: 12px;
+  --focus: 0 0 0 3px #67e8f955;
+  --info: #92d9fc;
+  --warning: var(--vi-accent);
+}
+body {
+  background: radial-gradient(ellipse at 85% 0%,#20344c 0,transparent 42%),var(--vi-bg);
+  color: var(--vi-text);
+  font-family: Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+.app-header,.app-footer {background:var(--vi-input);border-color:var(--vi-border)}
+.app-header {border-bottom:2px solid var(--vi-accent)}
+.main-content {padding-top:clamp(20px,3vw,32px)}
+.section-heading,.panel-card:not(.remote-controller .panel-card),.access-card,.connectivity-item,.latest-card,.view-tabs,
+#view-cv .cv-panel,#view-sensorial .sensor-panel,.sensor-link,
+.panel,.status-card,.diagnostics>div {
+  background:var(--vi-gradient);
+  border:1px solid var(--vi-border);
+  border-radius:var(--vi-radius);
+  color:var(--vi-text);
+}
+.section-heading,.panel-card:not(.remote-controller .panel-card),#view-cv .cv-panel,#view-sensorial .sensor-panel,.panel,.status-card {border-top:3px solid var(--vi-accent)}
+.eyebrow,.section-heading .eyebrow,.brand-mark,.access-icon {color:var(--vi-accent)}
+#view-cv .cv-stat,#view-cv .cv-history-scroll thead,.sensor-stage,.sensor-reading,.sensor-command-stage,.sensor-trace>div,.sensor-details,.sensor-consent,.twin-info,.twin-demo-controls {
+  background:var(--vi-input);border-color:var(--vi-border);border-radius:12px;
+}
+#view-sensorial {--sen-bg:var(--vi-input);--sen-edge:var(--vi-border);--sen-muted:var(--vi-muted);--sen-yellow:var(--vi-accent)}
+/* Perfil administrador, inicio de sesión e invitado. */
+#auth-root.auth-shell,#auth-root .auth-shell,.auth-shell:has(.admin-layout),.auth-shell:has(.guest-hero),.auth-shell:has(.guest-v2-console) {
+  background:radial-gradient(ellipse at 85% 0%,#20344c 0,transparent 42%),var(--vi-bg);color:var(--vi-text);
+}
+#auth-root,.admin-layout {
+  --adm-bg:var(--vi-bg);--adm-panel:var(--vi-panel);--adm-panel-raised:var(--vi-raised);
+  --adm-sidebar:var(--vi-input);--adm-border:var(--vi-border);--adm-text:var(--vi-text);
+  --adm-muted:var(--vi-muted);--adm-dim:#91a3bc;--adm-sky:var(--vi-accent);--adm-yellow:var(--vi-accent);
+}
+#auth-root .admin-layout,#auth-root .admin-sidebar,#auth-root .admin-topbar {background:var(--vi-bg);border-color:var(--vi-border)}
+#auth-root :is(.auth-card,.guest-welcome,.guest-hero,.guest-vehicle-card,.guest-progress-panel,.admin-stat-card,.admin-module-card,.admin-dashboard-panel,.admin-data-panel,.admin-model-card,.admin-form,.admin-assignment-form) {
+  background:var(--vi-gradient);border:1px solid var(--vi-border);border-radius:var(--vi-radius);color:var(--vi-text);
+}
+#auth-root .guest-v2-console :is([data-guest-control],[data-guest-demos],.guest-v2-session-info>*) {background:var(--vi-input);border-color:var(--vi-border);border-radius:12px}
+#auth-root :is(.guest-hero-art,.guest-vehicle-art,.guest-v2-clock) {background:var(--vi-input);border-color:var(--vi-border);color:var(--vi-accent)}
+#auth-root :is(.guest-overline,.guest-vehicle-model,.guest-specs i,.guest-demo-list-heading>span,.guest-v2-console h3 i,.guest-v2-clock small,.guest-v2-header .guest-overline) {color:var(--vi-accent)}
+#auth-root .guest-progress-track>div {background:var(--vi-accent)}
+/* El dashboard de usuario carga su CSS de forma diferida. */
+#auth-root.user-dashboard-host {background:var(--vi-bg);color:var(--vi-text)}
+#auth-root.user-dashboard-host .ud-shell {
+  --ud-bg:var(--vi-bg);--ud-border:var(--vi-border);--ud-text:var(--vi-text);
+  --ud-muted:var(--vi-muted);--ud-dim:#91a3bc;--ud-gold:var(--vi-accent);--ud-gold-2:var(--vi-hover);
+  background:radial-gradient(ellipse at 85% 0%,#20344c 0,transparent 42%),var(--vi-bg);
+}
+#auth-root .ud-sidebar,#auth-root .ud-topbar {background:var(--vi-input);border-color:var(--vi-border)}
+#auth-root :is(.ud-welcome,.ud-stat-card,.ud-vehicle-card,.ud-account-card,.ud-selected-strip) {background:var(--vi-gradient);border:1px solid var(--vi-border);border-radius:var(--vi-radius)}
+#auth-root .ud-vehicle-card.is-selected {border-color:var(--vi-accent)}
+#auth-root :is(.ud-nav button.is-active,.admin-nav-item.active) {background:#fec70a18;color:var(--vi-accent);border-color:#fec70a66}
+#auth-root :is(.ud-nav button.is-active i,.admin-nav-item.active span) {color:var(--vi-accent)}
+/* Botones: acción principal, secundaria y peligro. No se fuerzan estados activos. */
+:is(.btn-accent,.btn-quiet,.btn-danger-soft,.primary,.secondary,.command-grid button,.twin-secondary,.twin-toolbar button,.twin-drive-grid button):not(.remote-controller *) {
+  border-radius:var(--vi-button-radius);font-family:inherit;
+}
+#auth-root :is(.auth-primary,.auth-secondary,.admin-action,.admin-secondary,.admin-danger,.guest-demo-button,.ud-button,.ud-logout),
+#view-cv button,#view-sensorial .btn {
+  border-radius:var(--vi-button-radius);font-family:inherit;min-height:44px;
+}
+.btn-accent,.primary,#auth-root :is(.auth-primary,.admin-action,.guest-demo-button,.ud-button-primary),
+#auth-root .guest-v2-console :is([data-start],[data-guest-control] button),#view-sensorial .sensor-mode button[aria-pressed=true] {
+  background:var(--vi-accent);border:1px solid var(--vi-accent);color:var(--vi-ink);font-weight:750;
+}
+.btn-accent:hover:not(:disabled),.primary:hover:not(:disabled),#auth-root :is(.auth-primary,.admin-action,.guest-demo-button,.ud-button-primary):hover:not(:disabled),
+#auth-root .guest-v2-console :is([data-start],[data-guest-control] button):hover:not(:disabled) {
+  background:var(--vi-hover);border-color:var(--vi-hover);color:var(--vi-ink);filter:none;transform:none;
+}
+.btn-quiet,.secondary,.command-grid button:not(.stop-button):not([data-state]),.twin-secondary,.twin-toolbar button,.twin-drive-grid button:not(.twin-demo-stop),
+#auth-root :is(.auth-secondary,.admin-secondary,.ud-button-secondary),#view-cv button,#view-sensorial .sensor-mode button[aria-pressed=false] {
+  background:var(--vi-input);border:1px solid var(--vi-border);color:var(--vi-text);font-weight:650;
+}
+.btn-quiet:hover:not(:disabled),.secondary:hover:not(:disabled),.command-grid button:not(.stop-button):hover:not(:disabled),.twin-secondary:hover:not(:disabled),.twin-toolbar button:hover:not(:disabled),.twin-drive-grid button:not(.twin-demo-stop):hover:not(:disabled),
+#auth-root :is(.auth-secondary,.admin-secondary,.ud-button-secondary):hover:not(:disabled),#view-cv button:hover:not(:disabled) {
+  background:var(--vi-raised);border-color:var(--vi-accent);color:var(--vi-accent);
+}
+#view-cv #cv-power-state[data-enabled=true] {color:var(--success)}
+#auth-root .guest-v2-console [data-start],#auth-root .guest-v2-console [data-guest-control] button {background:var(--vi-accent);color:var(--vi-ink);border-color:var(--vi-accent)}
+#auth-root :is(.admin-danger,.guest-v2-console [data-cancel],.guest-v2-console #guest-v2-close),.btn-danger-soft,.twin-drive-grid .twin-demo-stop {
+  background:#401e30;border-color:#a64a61;color:#ffbec9;
+}
+.stop-button:not([data-state=accepted]):not([data-state=error]),.remote-controller .remote-function-button.stop-button:not([data-state=accepted]):not([data-state=error]) {
+  background:#631e2c;border-color:var(--vi-danger);color:#fff1f2;
+}
+.remote-controller .remote-function-button.stop-button:not([data-state=accepted]):not([data-state=error]) i {color:#fff1f2}
+.remote-controller .remote-function-button.stop-button:hover:not(:disabled):not([data-state=accepted]):not([data-state=error]) {background:#8f2438;border-color:var(--vi-danger)}
+.mic-button:not(.recording) {background:var(--vi-accent);color:var(--vi-ink)}
+button:disabled:not(.remote-controller button) {opacity:.48;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {outline:2px solid var(--vi-focus);outline-offset:2px}
+#auth-root :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.app-input,select:not(.remote-controller select) {
+  background-color:var(--vi-input);color:var(--vi-text);border-color:var(--vi-border);border-radius:var(--vi-button-radius);
+}
+input[type=checkbox],input[type=radio],input[type=range] {accent-color:var(--vi-accent)}
+#auth-root .admin-table th,.history-table th,#view-cv .cv-history-scroll th {background:var(--vi-raised);color:#92d9fc;border-color:var(--vi-border)}
+#auth-root .admin-table td,.history-table td,#view-cv .cv-history-scroll td {color:var(--vi-text);border-color:var(--vi-border)}
+#auth-root .admin-table-wrap,.history-scroll,.cv-history-scroll {max-width:100%;overflow-x:auto}
+#auth-root .admin-table-wrap {border-color:var(--vi-border);border-radius:12px}
+@media(max-width:760px) {
+  .section-heading,.panel-heading,.section-head {flex-wrap:wrap}
+  .control-navigation .view-tabs {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .control-navigation .view-tabs button {white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:420px) {
+  .control-navigation .view-tabs {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .twin-toolbar {max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+}

@@ -100,8 +100,10 @@ async function openSolPanel() {
     const css = document.createElement('link');
     css.rel = 'stylesheet'; css.href = './voice-assistant/assets/styles.css';
     const native = document.createElement('link');
-    native.rel = 'stylesheet'; native.href = './assets/css/sol-native.css?v=1';
-    root.append(css, native, $('#sol-native-template').content.cloneNode(true));
+    native.rel = 'stylesheet'; native.href = './assets/css/sol-native.css?v=2';
+    const theme = document.createElement('link');
+    theme.rel = 'stylesheet'; theme.href = './assets/css/integral-theme.css?v=1';
+    root.append(css, native, theme, $('#sol-native-template').content.cloneNode(true));
   }
   try {
     if (!solLoad) solLoad = import('../../voice-assistant/assets/app.js?v=sol-native-11').catch(error=>{solLoad=null;throw error;});
